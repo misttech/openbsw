@@ -161,5 +161,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "openbsw-uds-system"
+version = "0.1.0"
+dependencies = [
+ "openbsw-async",
+ "openbsw-lifecycle",
+ "openbsw-timer",
+ "openbsw-transport",
+ "openbsw-uds",
+ "openbsw-uds-configuration",
+ "openbsw-uds-demo-services",
+ "openbsw-util",
+]
+
+[[package]]
 name = "openbsw-util"
 version = "0.1.0"
