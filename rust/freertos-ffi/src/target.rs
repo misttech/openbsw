@@ -65,6 +65,7 @@ unsafe extern "C" {
     fn getSystemTimeMs32Bit() -> u32;
     fn getSystemTimeNs() -> u64;
     fn getSystemTicks32Bit() -> u32;
+    fn systemTicksToTimeUs(ticks: u64) -> u64;
     fn softwareSystemReset() -> !;
 }
 
@@ -217,6 +218,11 @@ pub(crate) fn system_time_ns() -> u64 {
 pub(crate) fn system_ticks_32bit() -> u32 {
     // SAFETY: plain call.
     unsafe { getSystemTicks32Bit() }
+}
+
+pub(crate) fn system_ticks_to_time_us(ticks: u64) -> u64 {
+    // SAFETY: plain scalar call.
+    unsafe { systemTicksToTimeUs(ticks) }
 }
 
 pub(crate) fn software_system_reset() -> ! {
