@@ -10,15 +10,19 @@
 //! [`ConsoleEntryOutput`]). The [`ComponentMapping`] assigns the component indices and
 //! holds each component's level; [`ComponentConfig`] connects it to the `Logger` facade.
 //!
-//! Not ported: `ILoggerListener`, `DefaultLoggerCommand`, `PersistentComponentConfig`,
-//! `SharedStreamEntryOutput`, `DefaultEntryFormatter` and `LoggerTime` (strftime), which
-//! the demo does not use.
+//! [`DefaultLoggerCommand`] is the `logger` console command that reads and sets the
+//! levels.
+//!
+//! Not ported: `ILoggerListener`, `PersistentComponentConfig`, `SharedStreamEntryOutput`,
+//! `DefaultEntryFormatter` and `LoggerTime` (strftime), which the applications do not
+//! use.
 
 #![no_std]
 #![deny(unsafe_op_in_unsafe_fn)]
 #![warn(missing_docs)]
 
 mod buffered_output;
+mod command;
 mod composition;
 mod config;
 mod console_output;
@@ -36,6 +40,7 @@ extern crate std;
 pub(crate) static LOGGER_SERIAL: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 pub use buffered_output::{BufferedLoggerOutput, BufferedOutput, EntryOutput};
+pub use command::DefaultLoggerCommand;
 pub use composition::LoggerComposition;
 pub use config::ComponentConfig;
 pub use console_output::ConsoleEntryOutput;
