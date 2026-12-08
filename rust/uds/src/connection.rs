@@ -4,10 +4,12 @@
 //! One request from a tester and its answer: the port of
 //! `connection/IncomingDiagConnection.h`, without nested requests.
 //!
-//! A connection is a slot of the dispatcher's pool. The manager opens it with the request
-//! message, the job tree answers through it, and the transport layer's callbacks come back
-//! on the diagnostic context through the connection's own runnables, as the C++ `Call`
-//! closures do.
+//! A connection is a slot of the dispatcher's pool. The dispatcher opens it with the
+//! request message, the job tree answers through it, and the transport layer's callbacks
+//! come back on the diagnostic context through the connection's own runnables, as the C++
+//! `Call` closures do. The C++ pool constructs a connection for each request; here the slot
+//! is [`reset`](IncomingDiagConnection::reset) to the constructor's values when it is
+//! taken.
 
 use core::cell::Cell;
 
@@ -24,13 +26,11 @@ use crate::job::{DiagJob, ResponseSendResult};
 use crate::response::PositiveResponse;
 use crate::session::DiagSessionManager;
 
-/// Who hands out connections and hears when one closes: the manager's side of
-/// `DiagConnectionManager`.
+/// Who hands out connections and hears when one closes: the dispatcher's side of a
+/// connection (`DiagDispatcher::diagConnectionTerminated`).
 pub trait DiagConnectionOwner: Sync {
     /// `connection` is closed and free again.
     fn diag_connection_terminated(&self, connection: &'static IncomingDiagConnection);
-    /// This ECU's address, the source of answers to functional requests.
-    fn source_diag_id(&self) -> u16;
 }
 
 /// How the C++ `ErrorCode` enumerators number, for the log.
@@ -119,6 +119,7 @@ pub struct IncomingDiagConnection {
     open: Cell<bool>,
     source_id: Cell<u16>,
     target_id: Cell<u16>,
+    response_source_address: Cell<u16>,
     service_id: Cell<u8>,
     functional_address: Cell<u16>,
     request_message: Cell<Option<&'static TransportMessage>>,
@@ -144,8 +145,6 @@ pub struct IncomingDiagConnection {
     response_pending_sent: Cell<bool>,
     response_pending_is_being_sent: Cell<bool>,
     is_response_active: Cell<bool>,
-    is_resuming: Cell<bool>,
-    pending_timeout_ms: Cell<u32>,
     pending_message: TransportMessage,
     pending_message_buffer: [Cell<u8>; Self::PENDING_MESSAGE_BUFFER_LENGTH],
     response_message_storage: TransportMessage,
@@ -181,6 +180,7 @@ impl IncomingDiagConnection {
             open: Cell::new(false),
             source_id: Cell::new(0xFF),
             target_id: Cell::new(0xFF),
+            response_source_address: Cell::new(0xFF),
             service_id: Cell::new(0xFF),
             functional_address: Cell::new(0xDF),
             request_message: Cell::new(None),
@@ -206,8 +206,6 @@ impl IncomingDiagConnection {
             response_pending_sent: Cell::new(false),
             response_pending_is_being_sent: Cell::new(false),
             is_response_active: Cell::new(false),
-            is_resuming: Cell::new(false),
-            pending_timeout_ms: Cell::new(Self::DEFAULT_PENDING_TIMEOUT_MS),
             pending_message: TransportMessage::new(),
             pending_message_buffer: [const { Cell::new(0) }; Self::PENDING_MESSAGE_BUFFER_LENGTH],
             response_message_storage: TransportMessage::new(),
@@ -228,6 +226,35 @@ impl IncomingDiagConnection {
         self.send_negative_response_call.owner.set(Some(self));
         self.transport_message_processed_call.owner.set(Some(self));
         self.pending_message.init(&self.pending_message_buffer);
+    }
+
+    /// Put every member back to what the C++ constructor leaves it at; the pool does this
+    /// when it hands the slot out.
+    pub(crate) fn reset(&self) {
+        self.open.set(false);
+        self.source_id.set(0xFF);
+        self.target_id.set(0xFF);
+        self.response_source_address.set(0xFF);
+        self.service_id.set(0xFF);
+        self.request_message.set(None);
+        self.response_message.set(None);
+        self.message_sender.set(None);
+        self.connection_manager.set(None);
+        self.diag_session_manager.set(None);
+        self.request_notification_listener.set(None);
+        self.sender.set(None);
+        self.positive_response_args.set((0, None));
+        self.negative_response_args.set((0, None));
+        self.processed_args.set((None, ProcessingResult::ErrorGeneral));
+        self.num_pending_message_processed_callbacks.set(0);
+        self.connection_termination_is_pending.set(false);
+        self.suppress_positive_response.set(false);
+        self.pending_activated.set(true);
+        self.response_pending_is_pending.set(false);
+        self.response_pending_sent.set(false);
+        self.response_pending_is_being_sent.set(false);
+        self.is_response_active.set(false);
+        self.identifier_count.set(0);
     }
 
     fn as_static(&self) -> &'static IncomingDiagConnection {
@@ -297,14 +324,10 @@ impl IncomingDiagConnection {
         self.request_notification_listener.set(Some(listener));
     }
 
-    /// Whether the request resumes one interrupted by a reset.
-    pub fn is_resuming(&self) -> bool {
-        self.is_resuming.get()
-    }
-
-    /// Mark the request as resuming one interrupted by a reset.
-    pub fn set_resuming(&self, resuming: bool) {
-        self.is_resuming.set(resuming);
+    /// The address answers are sent from: this ECU's for a functional request, else the
+    /// address the request went to (`responseSourceAddress`).
+    pub fn response_source_address(&self) -> u16 {
+        self.response_source_address.get()
     }
 
     /// Whether a response is being sent.
@@ -317,30 +340,53 @@ impl IncomingDiagConnection {
         self.diag_session_manager.set(Some(manager));
     }
 
-    /// Fill in a request (what `DiagConnectionManager::requestIncomingConnection` sets).
+    /// Name who sends this connection's answers and which session manager hears of them,
+    /// and take the addresses and the service of `request`; `functional_address` is the
+    /// application's `FUNCTIONAL_ALL_ISO14229` and `diag_address` this ECU's address, the
+    /// source of answers to functional requests (the first half of the dispatcher's
+    /// `requestIncomingConnection`).
     pub fn assign(
         &self,
-        manager: &'static dyn DiagConnectionOwner,
         message_sender: &'static dyn TransportLayer,
         session_manager: &'static dyn DiagSessionManager,
-        request: &'static TransportMessage,
+        request: &TransportMessage,
         functional_address: u16,
+        diag_address: u16,
     ) {
-        self.connection_manager.set(Some(manager));
+        let target_address = request.target_id();
         self.message_sender.set(Some(message_sender));
         self.diag_session_manager.set(Some(session_manager));
         self.source_id.set(request.source_id());
-        self.target_id.set(request.target_id());
-        self.service_id.set(request.service_id());
+        self.target_id.set(target_address);
         self.functional_address.set(functional_address);
-        self.request_message.set(Some(request));
+        self.response_source_address.set(if target_address == functional_address {
+            diag_address
+        } else {
+            target_address
+        });
+        self.service_id.set(request.service_id());
+    }
+
+    /// Name who hears when the connection closes (`diagDispatcher`).
+    pub fn set_diag_dispatcher(&self, dispatcher: Option<&'static dyn DiagConnectionOwner>) {
+        self.connection_manager.set(dispatcher);
+    }
+
+    /// Forget the messages, the sender and the listeners, as the dispatcher does once the
+    /// connection went back to the pool.
+    pub(crate) fn clear_references(&self) {
+        self.request_message.set(None);
         self.response_message.set(None);
+        self.connection_manager.set(None);
+        self.message_sender.set(None);
+        self.request_notification_listener.set(None);
     }
 
     /// Set the addresses and service of a request by hand, as the tests do.
     pub fn set_addresses(&self, source: u16, target: u16, service: u8) {
         self.source_id.set(source);
         self.target_id.set(target);
+        self.response_source_address.set(target);
         self.service_id.set(service);
     }
 
@@ -352,12 +398,6 @@ impl IncomingDiagConnection {
     /// Set the response message by hand, as the tests do.
     pub fn set_response_message(&self, response: Option<&'static TransportMessage>) {
         self.response_message.set(response);
-    }
-
-    /// Lengthen or shorten the time between response-pending answers.
-    pub fn change_resp_pending_timer(&self, diff_time_ms: i32) {
-        self.pending_timeout_ms
-            .set((Self::DEFAULT_PENDING_TIMEOUT_MS as i32).wrapping_add(diff_time_ms) as u32);
     }
 
     /// Open for a request; with `activate_pending`, response-pending answers go out while
@@ -376,7 +416,6 @@ impl IncomingDiagConnection {
         self.is_response_active.set(false);
         self.identifier_count.set(0);
         self.response_pending_timeout.timeout.cancel();
-        self.change_resp_pending_timer(0);
         if self.pending_activated.get() {
             openbsw_async::schedule(
                 self.context.get(),
@@ -402,9 +441,6 @@ impl IncomingDiagConnection {
 
     /// Close the connection once every response went out, and give it back.
     pub fn terminate(&'static self) {
-        if !self.open.get() {
-            return;
-        }
         log_debug!(
             UDS,
             b"IncomingDiagConnection::terminate(): 0x%x --> 0x%x, service 0x%x",
@@ -412,6 +448,9 @@ impl IncomingDiagConnection {
             self.target_id.get(),
             self.service_id.get()
         );
+        if !self.open.get() {
+            return;
+        }
         if self.num_pending_message_processed_callbacks.get() != 0 {
             self.connection_termination_is_pending.set(true);
             return;
@@ -521,7 +560,7 @@ impl IncomingDiagConnection {
         let (length, sender) = self.positive_response_args.get();
         let tmp_source_id = self.source_id.get();
         if let Some(response) = self.response_message.get() {
-            self.set_source_id(response);
+            response.set_source_address(self.response_source_address.get());
             response.set_target_address(tmp_source_id);
             if response.service_id() == DiagReturnCode::NEGATIVE_RESPONSE_IDENTIFIER {
                 // We did send a negative response before: restore the payload.
@@ -574,7 +613,7 @@ impl IncomingDiagConnection {
         if self.message_sender.get().is_none() {
             log_error!(
                 UDS,
-                b"IncomingDiagConnection::sendNegativeResponse(): fpMessageSender is NULL!"
+                b"IncomingDiagConnection::sendNegativeResponse(): messageSender is NULL!"
             );
             return ConnectionErrorCode::SendFailed;
         }
@@ -595,7 +634,7 @@ impl IncomingDiagConnection {
         let (response_code, sender) = self.negative_response_args.get();
         let response = self.response_message.get().expect("a negative response has a message");
         response.set_payload_length(u16::from(DiagCodes::NEGATIVE_RESPONSE_MESSAGE_LENGTH));
-        self.set_source_id(response);
+        response.set_source_address(self.response_source_address.get());
         response.set_target_address(self.source_id.get());
         if response.service_id() != DiagReturnCode::NEGATIVE_RESPONSE_IDENTIFIER {
             // Make a backup only the first time a negative response is sent!
@@ -749,7 +788,7 @@ impl IncomingDiagConnection {
                 self.context.get(),
                 &self.response_pending_timeout,
                 &self.response_pending_timeout.timeout,
-                self.pending_timeout_ms.get(),
+                Self::DEFAULT_PENDING_TIMEOUT_MS,
                 TimeUnit::Milliseconds,
             );
         }
@@ -763,8 +802,9 @@ impl IncomingDiagConnection {
             return;
         }
         let pending = &self.pending_message;
+        pending.init(&self.as_static().pending_message_buffer);
         pending.set_target_address(self.source_id.get());
-        self.set_source_id(pending);
+        pending.set_source_address(self.response_source_address.get());
         pending.reset_valid_bytes();
         let _ = pending.append_byte(DiagReturnCode::NEGATIVE_RESPONSE_IDENTIFIER);
         let _ = pending.append_byte(self.service_id.get());
@@ -787,21 +827,6 @@ impl IncomingDiagConnection {
                 b"IncomingDiagConnection: Unable to send ResponsePending: sendResult = %d!",
                 layer_error_number(result)
             );
-        }
-    }
-
-    fn set_source_id(&self, message: &TransportMessage) {
-        if self.is_functionally_addressed() {
-            let Some(manager) = self.connection_manager.get() else {
-                log_critical!(
-                    UDS,
-                    b"IncomingDiagConnection::setSourceId(): fpDiagConnectionManager == nullptr!"
-                );
-                panic!("diagnostic connection manager must not be null");
-            };
-            message.set_source_address(manager.source_diag_id());
-        } else {
-            message.set_source_address(self.target_id.get());
         }
     }
 }
