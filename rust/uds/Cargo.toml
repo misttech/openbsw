@@ -12,7 +12,12 @@ description = "Port of OpenBSW libs/bsw/uds: the diagnostic dispatcher, jobs and
 [lib]
 name = "openbsw_uds"
 
+[features]
+# Report assertions to Forkpoint's virtual MCU (the CMake option BUILD_FORKPOINT).
+forkpoint = ["forkpoint/enabled"]
+
 [dependencies]
+forkpoint.workspace = true
 openbsw-async.workspace = true
 openbsw-timer.workspace = true
 openbsw-transport.workspace = true

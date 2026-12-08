@@ -73,6 +73,7 @@ impl DemoRoutine {
         let _ = response.append_u8(self.routine_id[0]);
         let _ = response.append_u8(self.routine_id[1]);
         let _ = connection.send_positive_response_internal(response.length() as u16, self);
+        forkpoint::assert_reachable!("uds: a routine is controlled");
         DiagReturnCode::Ok
     }
 }

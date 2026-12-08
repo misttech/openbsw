@@ -83,6 +83,7 @@ impl DemoSystem {
                 let mut frame =
                     CanFrame::from_payload(DEMO_FRAME_ID, &can_sent_count.to_be_bytes());
                 let _ = can_transceiver.write(&mut frame);
+                forkpoint::assert_reachable!("can: the demo frame is sent");
                 self.can_sent_count.set(can_sent_count.wrapping_add(1));
             }
         }
@@ -99,6 +100,7 @@ impl LifecycleComponent for DemoSystem {
     }
 
     fn run(&'static self) {
+        forkpoint::assert_reachable!("lifecycle: the demo system runs");
         self.can_demo_listener.run();
         openbsw_async::schedule_at_fixed_rate(
             self.context,

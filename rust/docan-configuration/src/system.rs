@@ -394,6 +394,7 @@ impl<L: Lock + 'static> LifecycleComponent for DoCanSystem<L> {
     /// transport system for the bus, then propagates its provider and listener wiring to the
     /// individual inner (per-addressing-scheme) transport layers.
     fn run(&'static self) {
+        forkpoint::assert_reachable!("lifecycle: the docan system runs");
         self.transport_system.add_transport_layer(&self.multi_addressing_transport_layer);
         self.multi_addressing_transport_layer.propagate_providing_listener();
         self.transport_layers.init();

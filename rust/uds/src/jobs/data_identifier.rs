@@ -155,6 +155,7 @@ impl DiagJob for ReadIdentifierFromMemory {
             }
         }
         let _ = connection.send_positive_response_internal(response.length() as u16, self);
+        forkpoint::assert_reachable!("uds: data is read by identifier");
         DiagReturnCode::Ok
     }
 }
@@ -213,6 +214,7 @@ impl DiagJob for WriteIdentifierToMemory {
             stored.set(byte.get());
         }
         let _ = connection.send_positive_response(self);
+        forkpoint::assert_reachable!("uds: data is written by identifier");
         DiagReturnCode::Ok
     }
 }

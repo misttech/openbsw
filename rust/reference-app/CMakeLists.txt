@@ -24,13 +24,22 @@ set(rust_library "${rust_target_dir}/${rust_target}/release/libreference_app.a")
 # An output that is never created makes CMake run cargo on every build; cargo itself
 # decides what is stale.
 set(rust_always_run "${CMAKE_CURRENT_BINARY_DIR}/always-run-cargo")
+# BUILD_FORKPOINT: the crates report their assertions through the hostcall window of
+# Forkpoint's virtual MCU, at the address the C++ build gives FPT_HOSTCALL_BASE.
+set(rust_features "")
+set(rust_environment "")
+if (BUILD_FORKPOINT)
+    set(rust_features --features forkpoint)
+    set(rust_environment ${CMAKE_COMMAND} -E env FPT_HOSTCALL_BASE=0xA0002000)
+endif ()
 add_custom_command(
     OUTPUT ${rust_always_run}
     BYPRODUCTS ${rust_library}
     USES_TERMINAL
     COMMAND
-        cargo build --locked --release --package openbsw-reference-app --target
-        ${rust_target} --target-dir ${rust_target_dir}
+        ${rust_environment} cargo build --locked --release --package
+        openbsw-reference-app ${rust_features} --target ${rust_target}
+        --target-dir ${rust_target_dir}
     WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/..
     COMMENT "Building the Rust reference application")
 add_custom_target(referenceAppRustLibrary DEPENDS ${rust_always_run})
@@ -54,6 +63,11 @@ target_include_directories(app.referenceAppRust
 
 get_target_property(LINKER_SCRIPT startUp PROP_LINKER_SCRIPT)
 target_link_options(app.referenceAppRust PRIVATE -T ${LINKER_SCRIPT})
+if (BUILD_FORKPOINT)
+    target_link_options(
+        app.referenceAppRust PRIVATE
+        "SHELL:-T ${CMAKE_CURRENT_SOURCE_DIR}/fpt_catalog.ld")
+endif ()
 set_target_properties(app.referenceAppRust PROPERTIES LINK_DEPENDS
                                                       ${LINKER_SCRIPT})
 

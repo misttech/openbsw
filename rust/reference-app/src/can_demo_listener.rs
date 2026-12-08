@@ -74,6 +74,7 @@ impl CanFrameListener for CanDemoListener {
         if let Some(can_transceiver) = self.can_transceiver {
             let mut new_frame = CanFrame::from_payload(frame.id().wrapping_add(1), frame.payload());
             let result = can_transceiver.write(&mut new_frame);
+            forkpoint::assert_reachable!("can: a frame is echoed on the next identifier");
             log_debug!(
                 CAN,
                 b"[CanDemoListener] response queued, result = %d",
