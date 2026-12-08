@@ -9,7 +9,9 @@ firmware built from them is indistinguishable from the C++ build to an observer 
 the chip: Forkpoint runs both and compares every console line and CAN frame with
 `fpt equiv`.
 
-The Zephyr glue and the demo application live in the `rust/` tree of
+The reference application for the NUCLEO-G474RE on FreeRTOS is built from these crates
+in this tree (`reference-app`, below). The Zephyr glue and its demo application live in
+the `rust/` tree of
 [openbsw-zephyr](https://github.com/misttech/openbsw-zephyr) (branch `main-mss`), which
 depends on these crates by relative path: both trees are checked out side by side, as
 `west` and Forkpoint's `prebuilt/third_party/` do.
@@ -27,6 +29,11 @@ depends on these crates by relative path: both trees are checked out side by sid
 | `transport` | `libs/bsw/transport`, `transportRouterSimple` | `TransportMessage` over cells in a borrowed buffer, the listener, processed-listener and provider traits, the `TransportLayer` trait with its `ProvidingListenerHelper`, the tester address lists, and `TransportRouterSimple` with its three large and eight functional buffers |
 | `docan` | `libs/bsw/docan` | ISO 15765-2 over classic CAN with normal addressing: the frame codec (`FrameCodec` over the `presets`), the `NormalAddressingFilter` mapping CAN ids to transport addresses, `PhysicalCanTransceiver` over a `cpp2can` transceiver, the receive and transmit state machines with their timeouts and flow control, pools of fixed slots, and `DoCanTransportLayer` with its config and container |
 | `uds` | `libs/bsw/uds` | ISO 14229 as the demo uses it: the job tree (`DiagJob`, `JobBase`, the root, `Service`, `Subfunction`, data identifier jobs), `IncomingDiagConnection` with its response-pending timers, `PositiveResponse`, the connection pool and send queue of `DiagnosisConfiguration`, `DiagDispatcher` (the transport layer the router hands diagnostics to) with its `DiagConnectionManager`, the sessions and `DiagnosticSessionControl`, TesterPresent, ReadDataByIdentifier, WriteDataByIdentifier, RoutineControl and CommunicationControl |
+| `safe-monitor` | `libs/safety/safeMonitor` | the `Sequence`, `Trigger` and `Value` monitors with their handler, mutex and context parameters |
+| `freertos-ffi` | — | hand-written declarations of the shim's `cpp_` functions and of the BSP's C functions, each behind a safe wrapper, and host hooks that stand in for the kernel and the board in tests |
+| `async-freertos` | `libs/bsw/asyncFreeRtos` | `TaskContext` (the task loop over task notifications, the idle context), `FreeRtosAdapter` with its interrupt scope and stack usage, `TaskInitializer`, the kernel hooks, `Lock` and `ModifiableLock` over PRIMASK |
+| `bsp-stm32` | `platforms/stm32` as the application uses it | the terminal as standard streams, the system timer, the watchdog, the reset, and `FdCanTransceiver` over the platform's `FdCanDevice` |
+| `reference-app` | `executables/referenceApp` for `nucleo-g474re-freertos-gcc` | the application (`app.cpp`, `main.cpp`, the runtime, safety, CAN, transport, sysadmin and demo systems, `CanDemoListener`), the `lc`, `stats`, `can` and `logger` commands, the safety supervisor and manager, the shim `freertos_shim.cpp` and the CMake target `app.referenceAppRust` |
 
 Strings are byte slices (`&[u8]`): console input is not guaranteed to be UTF-8, and the
 C++ code works on `char const*`.
@@ -43,6 +50,25 @@ cargo build --workspace --target thumbv7em-none-eabi --release
 
 The last line builds the crates for a Cortex-M4 without an FPU, the target Zephyr's
 `nucleo_g474re` board uses; `rustup target add thumbv7em-none-eabi` installs it.
+
+## The reference application
+
+`reference-app` is a static library that CMake links with the platform layer, which stays
+C and C++: startup code and linker script, clock, UART, FDCAN and watchdog drivers, the
+FreeRTOS kernel and its port. The configure preset `nucleo-g474re-freertos-rust-gcc`
+adds the target `app.referenceAppRust` to the C++ build, with cargo's target directory
+inside the CMake build directory:
+
+```sh
+cmake --preset nucleo-g474re-freertos-rust-gcc
+cmake --build build/nucleo-g474re-freertos-rust-gcc --config RelWithDebInfo --target app.referenceAppRust
+# build/nucleo-g474re-freertos-rust-gcc/rust/reference-app/RelWithDebInfo/app.referenceAppRust.elf
+```
+
+It needs the `thumbv7em-none-eabihf` target (the platform builds hard-float) and the
+toolchain the C++ build uses. Rust reaches the kernel and the drivers only through
+`reference-app/src/freertos_shim.cpp`, which owns the task stacks and the FDCAN device
+and forwards plain-scalar calls; `freertos-ffi` declares both sides.
 
 See `PORTING.md` for how a library is ported and `UNSAFE.md` for the `unsafe` count per
 crate.
