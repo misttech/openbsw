@@ -57,7 +57,7 @@ using RangeExtendedAddressingFilterType
 // dispatcher alive instead of handing over to a bootloader.
 NormalAddressingFilterType::AddressEntryType const NORMAL_ADDRESSING_ADDRESSES[]
 #ifdef PLATFORM_SUPPORT_OBD_UDS_ADDRESSING
-    = {{0x7E0U, 0x7E8U, 0x7E8U, LOGICAL_ADDRESS, 0, 0}};
+    = {{0x7E0U, 0x7E8U, config::NORMAL_ADDRESSING_TESTER_ID, LOGICAL_ADDRESS, 0, 0}};
 #else
     = {{::can::CanId::Base<config::NORMAL_ADDRESSING_FUNCTIONAL_CAN_ID>::value,
         // ISO 15765-2 forbids multi-frame requests to a functional (broadcast) target, so this
