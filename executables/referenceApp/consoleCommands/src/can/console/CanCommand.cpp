@@ -14,6 +14,8 @@
 
 #include <can/transceiver/AbstractCANTransceiver.h>
 
+#include <forkpoint/hostcall.h>
+
 using namespace ::util::command;
 using namespace ::util::format;
 using namespace ::util::stream;
@@ -67,6 +69,7 @@ void CanCommand::send(
 
 void CanCommand::executeCommand(::util::command::CommandContext& context, uint8_t idx)
 {
+    FPT_REACHABLE("console: the can command runs");
     ::util::format::SharedStringWriter writer(context);
 
     switch (idx)

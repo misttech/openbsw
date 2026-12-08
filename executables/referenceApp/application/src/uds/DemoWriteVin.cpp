@@ -16,6 +16,8 @@
 #include <etl/algorithm.h>
 #include <etl/memory.h>
 
+#include <forkpoint/hostcall.h>
+
 namespace uds
 {
 
@@ -63,6 +65,7 @@ DiagReturnCode::Type DemoWriteVin::process(
 
     (void)connection.releaseRequestGetResponse();
     (void)connection.sendPositiveResponse(*this);
+    FPT_REACHABLE("uds: data is written by identifier");
     return DiagReturnCode::OK;
 }
 
