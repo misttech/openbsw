@@ -14,6 +14,8 @@
 
 #include <cstdint>
 
+#include <forkpoint/hostcall.h>
+
 namespace transport
 {
 TransportSystem::TransportSystem(::async::ContextType transitionContext)
@@ -35,6 +37,7 @@ void TransportSystem::init()
 
 void TransportSystem::run()
 {
+    FPT_REACHABLE("lifecycle: the transport system runs");
     // Inform the lifecycle manager that the transition has been completed
     transitionDone();
 }

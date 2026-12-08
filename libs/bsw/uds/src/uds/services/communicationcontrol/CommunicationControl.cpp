@@ -18,6 +18,8 @@
 #include <etl/platform.h>
 #include <etl/unaligned_type.h>
 
+#include <forkpoint/hostcall.h>
+
 namespace uds
 {
 using ::util::logger::Logger;
@@ -316,6 +318,10 @@ DiagReturnCode::Type CommunicationControl::process(
             }
         }
         break;
+    }
+    if (DiagReturnCode::OK == ret)
+    {
+        FPT_REACHABLE("uds: communication is controlled");
     }
     return ret;
 }

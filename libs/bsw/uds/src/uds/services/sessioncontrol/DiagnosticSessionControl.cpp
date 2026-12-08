@@ -25,6 +25,8 @@
 
 #include <etl/platform.h>
 
+#include <forkpoint/hostcall.h>
+
 namespace uds
 {
 // NOLINTBEGIN(cppcoreguidelines-pro-type-vararg): Logger API uses C-style varargs.
@@ -149,6 +151,7 @@ DiagReturnCode::Type DiagnosticSessionControl::process(
     switchSession(newSession);
 
     (void)connection.sendPositiveResponseInternal(response.getLength(), *this);
+    FPT_REACHABLE("uds: the session changes");
     Logger::debug(UDS, "Active Session 0x%x", fpCurrentSession->getSessionByte());
     return DiagReturnCode::OK;
 }

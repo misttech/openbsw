@@ -28,6 +28,8 @@
 #include <can/transceiver/AbstractCANTransceiver.h>
 #endif
 
+#include <forkpoint/hostcall.h>
+
 namespace
 {
 constexpr uint32_t DEMO_CYCLE_TIME = 10;
@@ -112,6 +114,7 @@ void DemoSystem::init()
 
 void DemoSystem::run()
 {
+    FPT_REACHABLE("lifecycle: the demo system runs");
 #ifdef PLATFORM_SUPPORT_CAN
     _canDemoListener.run();
 #endif
@@ -191,6 +194,7 @@ void DemoSystem::cyclic()
             etl::be_uint32_t canData{canSentCount};
             ::can::CANFrame frame(0x558, static_cast<uint8_t*>(canData.data()), 4);
             canTransceiver->write(frame);
+            FPT_REACHABLE("can: the demo frame is sent");
             ++canSentCount;
         }
     }
