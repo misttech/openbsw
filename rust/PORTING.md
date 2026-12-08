@@ -51,10 +51,17 @@ in the Forkpoint repository). In short:
     plus an array of indices that keeps the C++ list order, sized by the same const
     parameters. A slot in use is handed out as a `'static` reference, which it is because
     the pool lives in a `static` config; nothing new can be "full" and nothing allocates.
-12. **The version the demo is built with.** Where the fork's `main` has moved on from the
-    OpenBSW commit the Zephyr demo pins (the transport router, UDS), the port follows the
-    pinned commit, since that is the C++ image Forkpoint compares against; the crate's
-    documentation names it. A request is a slice of the transport message's cells
-    (`&[Cell<u8>]`): the C++ clears the suppress-positive-response bit in the request
-    buffer as it dispatches, and so does the port.
-
+12. **The C++ beside the crate.** A crate follows the C++ of the branch it sits on: the
+    library under `libs/bsw` or the reference application module it names, as that
+    branch builds it for the reference boards. When the C++ changes, the crate changes
+    with it, log format strings included. What an application supplies to a C++ library
+    at link time (the diagnostic sessions, `TransportConfiguration`, the GLOBAL logger
+    component) reaches the Rust library as a value or a trait object handed in by the
+    application crate, since a library crate cannot name a crate that depends on it;
+    constants the library reads from an application header live in the library crate,
+    which says so, and the application's configuration crate re-exports them. A C++ build
+    option (`PLATFORM_SUPPORT_UDS_DEMO_SERVICES`, `PLATFORM_SUPPORT_PROGRAMMING_SESSION`)
+    is a cargo feature, on by default when the reference boards set it. A request is a
+    slice of the transport message's cells (`&[Cell<u8>]`): the C++ clears the
+    suppress-positive-response bit in the request buffer as it dispatches, and so does
+    the port.
