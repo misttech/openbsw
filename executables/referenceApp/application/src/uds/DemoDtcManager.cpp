@@ -10,6 +10,8 @@
 
 #include "uds/DemoDtcManager.h"
 
+#include <forkpoint/hostcall.h>
+
 namespace uds
 {
 
@@ -60,6 +62,7 @@ void DemoDtcManager::clearByGroup(uint32_t const groupOfDtc)
 
 uint16_t DemoDtcManager::getCountByStatusMask(uint8_t const statusMask) const
 {
+    FPT_ALWAYS(_dtcCount <= MAX_DTCS, "uds: the dtc count fits its table");
     uint16_t count = 0U;
     for (size_t i = 0U; i < _dtcCount; ++i)
     {
@@ -87,6 +90,7 @@ size_t DemoDtcManager::collectDtcs(
     bool const filterByStatusMask,
     uint8_t const statusMask) const
 {
+    FPT_ALWAYS(_dtcCount <= MAX_DTCS, "uds: the dtc count fits its table");
     size_t count  = 0U;
     size_t offset = 0U;
 

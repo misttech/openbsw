@@ -16,6 +16,8 @@
 
 #include <etl/array.h>
 
+#include <forkpoint/hostcall.h>
+
 namespace uds
 {
 
@@ -83,6 +85,7 @@ DiagReturnCode::Type DemoReadDtcInfo::handleReportNumberByStatusMask(
     (void)response.appendUint8(static_cast<uint8_t>((count >> 8U) & 0xFFU));
     (void)response.appendUint8(static_cast<uint8_t>(count & 0xFFU));
     (void)connection.sendPositiveResponseInternal(response.getLength(), *this);
+    FPT_REACHABLE("uds: dtc information is read");
     return DiagReturnCode::OK;
 }
 
@@ -102,6 +105,7 @@ DiagReturnCode::Type DemoReadDtcInfo::handleReportByStatusMask(
     }
 
     (void)connection.sendPositiveResponseInternal(response.getLength(), *this);
+    FPT_REACHABLE("uds: dtc information is read");
     return DiagReturnCode::OK;
 }
 
@@ -120,6 +124,7 @@ DiagReturnCode::Type DemoReadDtcInfo::handleReportSupportedDtc(IncomingDiagConne
     }
 
     (void)connection.sendPositiveResponseInternal(response.getLength(), *this);
+    FPT_REACHABLE("uds: dtc information is read");
     return DiagReturnCode::OK;
 }
 

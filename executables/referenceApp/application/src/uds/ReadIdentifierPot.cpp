@@ -18,6 +18,8 @@
 
 #include "uds/connection/IncomingDiagConnection.h"
 
+#include <forkpoint/hostcall.h>
+
 namespace uds
 {
 
@@ -53,6 +55,7 @@ DiagReturnCode::Type ReadIdentifierPot::process(
     (void)response.appendData(
         static_cast<uint8_t*>(responseData22Cf02.data()), responseData22Cf02.size());
     (void)connection.sendPositiveResponseInternal(response.getLength(), *this);
+    FPT_REACHABLE("uds: data is read by identifier");
 
     return DiagReturnCode::OK;
 }

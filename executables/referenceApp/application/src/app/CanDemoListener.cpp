@@ -12,6 +12,8 @@
 
 #include <can/CanLogger.h>
 
+#include <forkpoint/hostcall.h>
+
 namespace can
 {
 
@@ -36,6 +38,7 @@ void CanDemoListener::frameReceived(::can::CANFrame const& frame)
     {
         ::can::CANFrame newFrame(frame.getId() + 1, frame.getPayload(), frame.getPayloadLength());
         auto result = _canTransceiver->write(newFrame);
+        FPT_REACHABLE("can: a frame is echoed on the next identifier");
         Logger::debug(CAN, "[CanDemoListener] response queued, result = %d", (int)result);
     }
 }
