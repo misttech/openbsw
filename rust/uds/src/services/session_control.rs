@@ -291,6 +291,7 @@ impl DiagJob for DiagnosticSessionControl {
         self.switch_session(new_session);
         let _ = connection.send_positive_response_internal(response.length() as u16, self);
         log_debug!(UDS, b"Active Session 0x%x", self.current_session.get().session_byte());
+        forkpoint::assert_reachable!("uds: the session changes");
         DiagReturnCode::Ok
     }
 

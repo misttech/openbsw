@@ -90,6 +90,10 @@ impl DemoDtcManager {
 
     /// How many DTCs have a status bit of `status_mask` set.
     pub fn count_by_status_mask(&self, status_mask: u8) -> u16 {
+        forkpoint::assert_always!(
+            self.dtc_count.get() <= Self::MAX_DTCS,
+            "uds: the dtc count fits its table"
+        );
         self.dtcs[..self.dtc_count.get()]
             .iter()
             .map(Cell::get)
@@ -126,6 +130,10 @@ impl DemoDtcManager {
         filter_by_status_mask: bool,
         status_mask: u8,
     ) -> usize {
+        forkpoint::assert_always!(
+            self.dtc_count.get() <= Self::MAX_DTCS,
+            "uds: the dtc count fits its table"
+        );
         let mut count = 0;
         let mut offset = 0;
         for entry in self.dtcs[..self.dtc_count.get()].iter().map(Cell::get) {

@@ -627,6 +627,7 @@ impl IncomingDiagConnection {
             .set(self.num_pending_message_processed_callbacks.get() + 1);
         self.negative_response_args.set((response_code, Some(sender)));
         openbsw_async::execute(self.context.get(), &self.send_negative_response_call);
+        forkpoint::assert_reachable!("uds: a negative response is sent");
         ConnectionErrorCode::Ok
     }
 

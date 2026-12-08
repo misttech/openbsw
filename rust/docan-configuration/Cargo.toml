@@ -13,6 +13,8 @@ description = "Port of the referenceApp's DoCAN pieces: DoCanConfig.h, DoCanMult
 name = "openbsw_docan_configuration"
 
 [features]
+# Report assertions to Forkpoint's virtual MCU (the CMake option BUILD_FORKPOINT).
+forkpoint = ["forkpoint/enabled", "openbsw-docan/forkpoint"]
 default = ["obd-uds-addressing"]
 # The platform option PLATFORM_SUPPORT_OBD_UDS_ADDRESSING, on for the NUCLEO boards: the ECU's
 # logical address is 0x0600 and the normal addressing table is the single ISO 15765-4 pair
@@ -20,6 +22,7 @@ default = ["obd-uds-addressing"]
 obd-uds-addressing = []
 
 [dependencies]
+forkpoint.workspace = true
 openbsw-async.workspace = true
 openbsw-cpp2can.workspace = true
 openbsw-docan.workspace = true

@@ -100,6 +100,7 @@ impl LifecycleComponent for TransportSystem {
     }
 
     fn run(&'static self) {
+        forkpoint::assert_reachable!("lifecycle: the transport system runs");
         self.transition_done();
     }
 

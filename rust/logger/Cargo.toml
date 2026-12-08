@@ -12,6 +12,11 @@ description = "Port of OpenBSW libs/bsw/logger and loggerIntegration: buffered l
 [lib]
 name = "openbsw_logger"
 
+[features]
+# Report assertions to Forkpoint's virtual MCU (the CMake option BUILD_FORKPOINT).
+forkpoint = ["forkpoint/enabled", "openbsw-util/forkpoint"]
+
 [dependencies]
+forkpoint.workspace = true
 openbsw-timer.workspace = true
 openbsw-util.workspace = true

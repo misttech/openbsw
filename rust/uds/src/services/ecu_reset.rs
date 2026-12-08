@@ -91,6 +91,7 @@ impl DiagJob for HardReset {
         if self.lifecycle_connector.is_mode_change_possible() {
             self.diag_dispatcher.disable();
             let _ = connection.send_positive_response(self);
+            forkpoint::assert_reachable!("uds: a hard reset is accepted");
             return DiagReturnCode::Ok;
         }
         DiagReturnCode::IsoConditionsNotCorrect

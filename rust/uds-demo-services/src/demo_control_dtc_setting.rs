@@ -64,6 +64,7 @@ impl DiagJob for DemoControlDtcSetting {
         let response = connection.release_request_get_response();
         let _ = response.append_u8(sub_function);
         let _ = connection.send_positive_response_internal(response.length() as u16, self);
+        forkpoint::assert_reachable!("uds: the dtc setting is controlled");
         DiagReturnCode::Ok
     }
 }

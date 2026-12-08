@@ -58,6 +58,7 @@ impl DiagJob for DemoClearDtc {
         self.dtc_manager.clear_by_group(group_of_dtc);
         let response = connection.release_request_get_response();
         let _ = connection.send_positive_response_internal(response.length() as u16, self);
+        forkpoint::assert_reachable!("uds: dtcs are cleared");
         DiagReturnCode::Ok
     }
 }

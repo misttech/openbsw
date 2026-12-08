@@ -45,6 +45,7 @@ fn execute_command(
     level_count: u8,
     transition_to_level: &dyn Fn(u8),
 ) {
+    forkpoint::assert_reachable!("console: the lc command runs");
     match idx {
         ID_REBOOT | ID_POWEROFF => transition_to_level(0),
         GO_TO_LEVEL => {

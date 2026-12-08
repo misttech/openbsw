@@ -431,6 +431,9 @@ impl DiagJob for CommunicationControl {
                 };
             }
         }
+        if ret == DiagReturnCode::Ok {
+            forkpoint::assert_reachable!("uds: communication is controlled");
+        }
         ret
     }
 }

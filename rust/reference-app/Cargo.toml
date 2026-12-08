@@ -15,7 +15,12 @@ name = "reference_app"
 # crate's tests.
 crate-type = ["staticlib", "rlib"]
 
+[features]
+# Report assertions to Forkpoint's virtual MCU (the CMake option BUILD_FORKPOINT).
+forkpoint = ["forkpoint/enabled", "openbsw-util/forkpoint", "openbsw-logger/forkpoint", "openbsw-docan/forkpoint", "openbsw-uds/forkpoint", "openbsw-uds-system/forkpoint", "openbsw-docan-configuration/forkpoint"]
+
 [dependencies]
+forkpoint.workspace = true
 openbsw-async.workspace = true
 openbsw-async-freertos.workspace = true
 openbsw-bsp-stm32.workspace = true

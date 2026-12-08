@@ -80,6 +80,7 @@ impl DemoSecurityAccess {
         } else {
             let seed = self.next_seed();
             self.seed_issued.set(true);
+            forkpoint::assert_always!((seed & 1) != 0, "uds: a security seed is odd");
             // 4-byte big-endian seed.
             for byte in seed.to_be_bytes() {
                 let _ = response.append_u8(byte);
@@ -114,12 +115,14 @@ impl DemoSecurityAccess {
             // Echo the subfunction.
             let _ = response.append_u8(SF_SEND_KEY);
             let _ = connection.send_positive_response_internal(response.length() as u16, self);
+            forkpoint::assert_reachable!("uds: security access is unlocked");
             return DiagReturnCode::Ok;
         }
         self.failed_attempts.set(self.failed_attempts.get().wrapping_add(1));
         self.seed_issued.set(false);
         if self.failed_attempts.get() >= Self::MAX_FAILED_ATTEMPTS {
             self.locked_until_reset.set(true);
+            forkpoint::assert_reachable!("uds: security access is locked");
             return DiagReturnCode::IsoExceededNumsOfAttempts;
         }
         DiagReturnCode::IsoInvalidKey
