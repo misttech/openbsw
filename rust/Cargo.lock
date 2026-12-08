@@ -101,6 +101,7 @@ dependencies = [
  "openbsw-console",
  "openbsw-cpp2can",
  "openbsw-docan",
+ "openbsw-docan-configuration",
  "openbsw-freertos-ffi",
  "openbsw-lifecycle",
  "openbsw-logger",
@@ -109,6 +110,7 @@ dependencies = [
  "openbsw-timer",
  "openbsw-transport",
  "openbsw-uds",
+ "openbsw-uds-system",
  "openbsw-util",
 ]
 
