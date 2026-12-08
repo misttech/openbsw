@@ -13,6 +13,7 @@ use crate::config::{busid, transport_configuration};
 
 /// The transport component.
 pub struct TransportSystem {
+    this: &'static Self,
     base: ComponentBase,
     transport_router: TransportRouterSimple<LockType>,
 }
@@ -22,15 +23,22 @@ impl TransportSystem {
     /// `'static` address (the router's messages are over its buffers).
     pub const fn new(this: &'static Self, transition_context: ContextType) -> Self {
         Self {
+            this,
             base: ComponentBase::with_context(transition_context),
             transport_router: TransportRouterSimple::new(
                 &this.transport_router,
                 RouterConfig {
                     selfdiag_bus_id: busid::SELFDIAG,
                     can_bus_id: busid::CAN_0,
-                    functional_address: transport_configuration::FUNCTIONAL_ALL_ISO14229 as u8,
+                    eth_bus_id: None,
+                    functional_address: transport_configuration::FUNCTIONAL_ALL_ISO14229,
                     max_functional_payload:
                         transport_configuration::MAX_FUNCTIONAL_MESSAGE_PAYLOAD_SIZE,
+                    is_1byte_diag_address_bus: transport_configuration::is_1byte_diag_address_bus,
+                    convert_1byte_address_to_2byte:
+                        transport_configuration::convert_1byte_address_to_2byte,
+                    convert_2byte_address_to_1byte:
+                        transport_configuration::convert_2byte_address_to_1byte,
                 },
             ),
         }
@@ -54,6 +62,28 @@ impl TransportSystem {
 
     /// Stop routing to `layer` (`ITransportSystem::removeTransportLayer`).
     pub fn remove_transport_layer(&self, layer: &'static dyn TransportLayer) {
+        self.transport_router.remove_transport_layer(layer);
+    }
+}
+
+/// `ITransportSystem`, as the DoCAN system asks for it.
+impl openbsw_docan_configuration::TransportSystem for TransportSystem {
+    fn add_transport_layer(&self, layer: &'static dyn TransportLayer) {
+        self.this.transport_router.add_transport_layer(layer);
+    }
+
+    fn remove_transport_layer(&self, layer: &'static dyn TransportLayer) {
+        self.transport_router.remove_transport_layer(layer);
+    }
+}
+
+/// `ITransportSystem`, as the UDS system asks for it.
+impl openbsw_uds_system::TransportSystem for TransportSystem {
+    fn add_transport_layer(&'static self, layer: &'static dyn TransportLayer) {
+        self.transport_router.add_transport_layer(layer);
+    }
+
+    fn remove_transport_layer(&'static self, layer: &'static dyn TransportLayer) {
         self.transport_router.remove_transport_layer(layer);
     }
 }

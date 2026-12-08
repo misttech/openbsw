@@ -54,6 +54,8 @@ pub mod busid {
     pub const CAN_0: u8 = 2;
     /// The first Ethernet bus.
     pub const ETH_0: u8 = 3;
+    /// The second Ethernet bus.
+    pub const ETH_1: u8 = 4;
 
     /// The name of a bus, as `BusIdTraits::getName`.
     pub const fn name(index: u8) -> &'static [u8] {
@@ -67,14 +69,62 @@ pub mod busid {
 }
 
 /// This ECU's diagnostic address (`app/appConfig.h`, with OBD-style UDS addressing).
-pub const LOGICAL_ADDRESS: u16 = 0x0600;
+pub const LOGICAL_ADDRESS: u16 = openbsw_docan_configuration::config::LOGICAL_ADDRESS;
 
 /// The transport addresses and sizes of `TransportConfiguration.h`.
 pub mod transport_configuration {
+    use openbsw_transport::logical_address::{LogicalAddress, LogicalAddressConverter};
+
+    use super::busid;
+
     /// The functional address every ECU answers (`FUNCTIONAL_ALL_ISO14229`).
     pub const FUNCTIONAL_ALL_ISO14229: u16 = 0x00DF;
     /// The largest functional request (`MAX_FUNCTIONAL_MESSAGE_PAYLOAD_SIZE`).
     pub const MAX_FUNCTIONAL_MESSAGE_PAYLOAD_SIZE: u16 = 6;
+
+    const fn tester(address_2byte: u16, address_1byte: u16) -> LogicalAddress {
+        LogicalAddress { address_2byte, address_1byte }
+    }
+
+    /// The external testers, by their DoIP and their 1-byte address
+    /// (`TESTER_ADDRESS_RANGE`).
+    pub static TESTER_ADDRESS_RANGE: [LogicalAddress; 12] = [
+        tester(0x0EF0, 0x00F0),
+        tester(0x0EF1, 0x00F1),
+        tester(0x0EF2, 0x00F2),
+        tester(0x0EF3, 0x00F3),
+        tester(0x0EF4, 0x00F4),
+        tester(0x0EF5, 0x00F5),
+        tester(0x0EF6, 0x00F6),
+        tester(0x0EF7, 0x00F7),
+        tester(0x0EF8, 0x00F8),
+        tester(0x0EF9, 0x00F9),
+        tester(0x0EFA, 0x00FA),
+        tester(0x0EFB, 0x00FB),
+    ];
+    static CONVERTER: LogicalAddressConverter =
+        LogicalAddressConverter::new(&[&TESTER_ADDRESS_RANGE]);
+
+    /// True if the bus uses 1-byte diagnostic addresses (i.e. not a DoIP bus).
+    pub fn is_1byte_diag_address_bus(bus_id: u8) -> bool {
+        bus_id != busid::ETH_0 && bus_id != busid::ETH_1
+    }
+
+    /// `TransportConfiguration::convert2ByteAddressTo1Byte`.
+    pub fn convert_2byte_address_to_1byte(address: u16) -> u16 {
+        if address & 0xFF00 != 0x0E00 {
+            return address;
+        }
+        CONVERTER.convert_2byte_address_to_1byte(address)
+    }
+
+    /// `TransportConfiguration::convert1ByteAddressTo2Byte`.
+    pub fn convert_1byte_address_to_2byte(address: u16) -> u16 {
+        if address & 0xFFF0 != 0x00F0 {
+            return address;
+        }
+        CONVERTER.convert_1byte_address_to_2byte(address)
+    }
 }
 
 #[cfg(test)]
@@ -87,6 +137,19 @@ mod tests {
         assert_eq!(busid::name(busid::CAN_0), b"CAN_0");
         assert_eq!(busid::name(busid::ETH_0), b"ETH_0");
         assert_eq!(busid::name(4), b"INVALID");
+    }
+
+    #[test]
+    fn tester_addresses_convert_between_their_two_forms() {
+        use transport_configuration::*;
+        assert_eq!(convert_2byte_address_to_1byte(0x0EF1), 0x00F1);
+        assert_eq!(convert_1byte_address_to_2byte(0x00F1), 0x0EF1);
+        // Anything else is left as it is.
+        assert_eq!(convert_2byte_address_to_1byte(LOGICAL_ADDRESS), LOGICAL_ADDRESS);
+        assert_eq!(convert_1byte_address_to_2byte(0x002A), 0x002A);
+        assert!(is_1byte_diag_address_bus(busid::CAN_0));
+        assert!(!is_1byte_diag_address_bus(busid::ETH_0));
+        assert_eq!(LOGICAL_ADDRESS, 0x0600);
     }
 
     #[test]
