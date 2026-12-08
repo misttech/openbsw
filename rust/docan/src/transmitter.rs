@@ -401,6 +401,8 @@ impl TransmitProtocolHandler {
 pub struct MessageTransmitter {
     handler: TransmitProtocolHandler,
     used: Cell<bool>,
+    /// The transmitter that took this slot, by its address (see [`TransmitterPool`]).
+    owner: Cell<usize>,
     removed: Cell<bool>,
     codec: Cell<Option<&'static FrameCodec>>,
     message: Cell<Option<&'static TransportMessage>>,
@@ -425,6 +427,7 @@ impl MessageTransmitter {
         Self {
             handler: TransmitProtocolHandler::new(0),
             used: Cell::new(false),
+            owner: Cell::new(0),
             removed: Cell::new(false),
             codec: Cell::new(None),
             message: Cell::new(None),
@@ -604,14 +607,21 @@ impl Default for MessageTransmitter {
     }
 }
 
-/// The transmissions a layer can hold at once: `N` slots and their order.
+/// The transmissions the layers over one config can hold at once: the port of the message
+/// transmitter pool and of the lists over it, as `N` slots and their order.
+///
+/// Several layers may share one pool, as the layers built over one
+/// `DoCanTransportLayerConfig` do. In C++ each `DoCanTransmitter` keeps an intrusive list of
+/// the message transmitters it took from the pool; here every slot remembers its owner (the
+/// address of that `DoCanTransmitter`), and a list is the owner's entries of `order`, in
+/// their order.
 pub struct TransmitterPool<const N: usize> {
     slots: [MessageTransmitter; N],
     order: [Cell<u8>; N],
     count: Cell<usize>,
 }
 
-// SAFETY: changed under the transmitter's lock.
+// SAFETY: changed under the transmitters' lock.
 unsafe impl<const N: usize> Sync for TransmitterPool<N> {}
 
 impl<const N: usize> TransmitterPool<N> {
@@ -624,6 +634,24 @@ impl<const N: usize> TransmitterPool<N> {
             count: Cell::new(0),
         }
     }
+
+    fn slot(&self, position: usize) -> &MessageTransmitter {
+        &self.slots[usize::from(self.order[position].get())]
+    }
+
+    /// The positions in `order` of `owner`'s entries.
+    fn positions(&self, owner: usize) -> impl Iterator<Item = usize> + '_ {
+        (0..self.count.get()).filter(move |&position| self.slot(position).owner.get() == owner)
+    }
+
+    /// The position in `order` of entry `index` of `owner`'s list.
+    ///
+    /// # Panics
+    ///
+    /// If the list is shorter, as indexing a slice does.
+    fn position(&self, owner: usize, index: usize) -> usize {
+        self.positions(owner).nth(index).expect("an index within the list")
+    }
 }
 
 impl<const N: usize> Default for TransmitterPool<N> {
@@ -632,25 +660,27 @@ impl<const N: usize> Default for TransmitterPool<N> {
     }
 }
 
-/// What the transmitter asks of its pool, whatever its size.
-#[expect(clippy::len_without_is_empty, reason = "`is_full` is the question the pool answers")]
+/// What a transmitter asks of its pool, whatever its size. An `owner` is the address of the
+/// `DoCanTransmitter` whose list is meant.
 pub trait TransmitterSlots: Sync {
     /// Whether no slot is free.
     fn is_full(&self) -> bool;
-    /// Take a free slot and put it at the end of the list; returns it and its slot index.
-    fn allocate(&self) -> Option<(&'static MessageTransmitter, u16)>;
-    /// How many transmitters are listed.
-    fn len(&self) -> usize;
-    /// The transmitter at `index` of the list.
-    fn at(&self, index: usize) -> &'static MessageTransmitter;
-    /// Take the transmitter at `index` out of the list (it stays allocated until `free`).
-    fn remove(&self, index: usize);
+    /// Take a free slot for `owner` and put it at the end of its list; returns it and its slot
+    /// index.
+    fn allocate(&self, owner: usize) -> Option<(&'static MessageTransmitter, u16)>;
+    /// How many transmitters `owner` lists.
+    fn len(&self, owner: usize) -> usize;
+    /// The transmitter at `index` of `owner`'s list.
+    fn at(&self, owner: usize, index: usize) -> &'static MessageTransmitter;
+    /// Take the transmitter at `index` of `owner`'s list out of the list (it stays allocated
+    /// until `free`).
+    fn remove(&self, owner: usize, index: usize);
     /// Free a transmitter taken out of the list.
     fn free(&self, transmitter: &MessageTransmitter);
-    /// Every allocated transmitter that is out of the list.
-    fn for_each_removed(&self, f: &mut dyn FnMut(&'static MessageTransmitter));
-    /// Order the list by timer.
-    fn sort(&self);
+    /// Every allocated transmitter of `owner` that is out of the list.
+    fn for_each_removed(&self, owner: usize, f: &mut dyn FnMut(&'static MessageTransmitter));
+    /// Order `owner`'s list by timer.
+    fn sort(&self, owner: usize);
 }
 
 impl<const N: usize> TransmitterSlots for TransmitterPool<N> {
@@ -658,10 +688,11 @@ impl<const N: usize> TransmitterSlots for TransmitterPool<N> {
         self.count.get() == N
     }
 
-    fn allocate(&self) -> Option<(&'static MessageTransmitter, u16)> {
+    fn allocate(&self, owner: usize) -> Option<(&'static MessageTransmitter, u16)> {
         let (index, slot) = self.slots.iter().enumerate().find(|(_, slot)| !slot.is_used())?;
         slot.used.set(true);
         slot.removed.set(false);
+        slot.owner.set(owner);
         let count = self.count.get();
         self.order[count].set(index as u8);
         self.count.set(count + 1);
@@ -669,20 +700,21 @@ impl<const N: usize> TransmitterSlots for TransmitterPool<N> {
         Some((unsafe { &*(slot as *const MessageTransmitter) }, index as u16))
     }
 
-    fn len(&self) -> usize {
-        self.count.get()
+    fn len(&self, owner: usize) -> usize {
+        self.positions(owner).count()
     }
 
-    fn at(&self, index: usize) -> &'static MessageTransmitter {
-        let slot = &self.slots[usize::from(self.order[index].get())];
+    fn at(&self, owner: usize, index: usize) -> &'static MessageTransmitter {
+        let slot = self.slot(self.position(owner, index));
         // SAFETY: as in `allocate`.
         unsafe { &*(slot as *const MessageTransmitter) }
     }
 
-    fn remove(&self, index: usize) {
+    fn remove(&self, owner: usize, index: usize) {
+        let position = self.position(owner, index);
         let count = self.count.get();
-        self.slots[usize::from(self.order[index].get())].removed.set(true);
-        for position in index..count - 1 {
+        self.slots[usize::from(self.order[position].get())].removed.set(true);
+        for position in position..count - 1 {
             self.order[position].set(self.order[position + 1].get());
         }
         self.count.set(count - 1);
@@ -693,24 +725,29 @@ impl<const N: usize> TransmitterSlots for TransmitterPool<N> {
         transmitter.removed.set(false);
     }
 
-    fn for_each_removed(&self, f: &mut dyn FnMut(&'static MessageTransmitter)) {
+    fn for_each_removed(&self, owner: usize, f: &mut dyn FnMut(&'static MessageTransmitter)) {
         for slot in &self.slots {
-            if slot.is_used() && slot.removed.get() {
+            if slot.is_used() && slot.removed.get() && slot.owner.get() == owner {
                 // SAFETY: as in `allocate`.
                 f(unsafe { &*(slot as *const MessageTransmitter) });
             }
         }
     }
 
-    fn sort(&self) {
-        let count = self.count.get();
+    fn sort(&self, owner: usize) {
+        // The owner's entries are sorted among themselves, in the positions they hold.
+        let mut positions = [0usize; N];
+        let mut count = 0;
+        for position in self.positions(owner) {
+            positions[count] = position;
+            count += 1;
+        }
         for i in 1..count {
             let mut j = i;
             while j > 0 {
-                let a = &self.slots[usize::from(self.order[j].get())];
-                let b = &self.slots[usize::from(self.order[j - 1].get())];
-                if a.sorts_before(b) {
-                    Cell::swap(&self.order[j], &self.order[j - 1]);
+                let (a, b) = (positions[j], positions[j - 1]);
+                if self.slot(a).sorts_before(self.slot(b)) {
+                    Cell::swap(&self.order[a], &self.order[b]);
                     j -= 1;
                 } else {
                     break;
@@ -775,6 +812,11 @@ impl<L: Lock + 'static> Drop for RemoveGuard<'_, L> {
 }
 
 impl<L: Lock + 'static> DoCanTransmitter<L> {
+    /// What names this transmitter's list in the pool it shares: its address.
+    fn owner(&self) -> usize {
+        core::ptr::from_ref(self).addr()
+    }
+
     /// A transmitter on `bus_id`, running on `context`, given its own `'static` address.
     #[expect(clippy::too_many_arguments, reason = "the C++ constructor's parameters")]
     pub const fn new(
@@ -817,14 +859,14 @@ impl<L: Lock + 'static> DoCanTransmitter<L> {
     /// Start counting jobs from zero.
     pub fn init(&self) {
         self.job_counter.set(0);
-        self.send_message_transmitter.set(self.pool.len());
+        self.send_message_transmitter.set(self.pool.len(self.owner()));
     }
 
     /// Give every transmission up.
     pub fn shutdown(&self) {
         let _guard = self.remove_guard(true);
-        for index in 0..self.pool.len() {
-            let transmitter = self.pool.at(index);
+        for index in 0..self.pool.len(self.owner()) {
+            let transmitter = self.pool.at(self.owner(), index);
             let _lock = L::lock();
             self.handle_result(
                 transmitter,
@@ -876,7 +918,7 @@ impl<L: Lock + 'static> DoCanTransmitter<L> {
             return LayerErrorCode::SendFail;
         }
         let Some((transmitter, slot)) =
-            (if self.pool.is_full() { None } else { self.pool.allocate() })
+            (if self.pool.is_full() { None } else { self.pool.allocate(self.owner()) })
         else {
             let mut buffer = [0u8; FORMAT_BUFFER_SIZE];
             let address = self
@@ -930,7 +972,7 @@ impl<L: Lock + 'static> DoCanTransmitter<L> {
             );
             return;
         };
-        let transmitter = self.pool.at(index);
+        let transmitter = self.pool.at(self.owner(), index);
         self.handle_result(
             transmitter,
             transmitter.handle_flow_control(
@@ -952,8 +994,8 @@ impl<L: Lock + 'static> DoCanTransmitter<L> {
     pub fn cyclic_task(&self, now_us: u32) {
         {
             let _guard = self.remove_guard(true);
-            for index in 0..self.pool.len() {
-                let transmitter = self.pool.at(index);
+            for index in 0..self.pool.len(self.owner()) {
+                let transmitter = self.pool.at(self.owner(), index);
                 let _lock = L::lock();
                 if !transmitter.update_timer(now_us) {
                     break;
@@ -963,15 +1005,15 @@ impl<L: Lock + 'static> DoCanTransmitter<L> {
         }
         if self.timers_updated.get() {
             let _lock = L::lock();
-            self.pool.sort();
+            self.pool.sort(self.owner());
             self.timers_updated.set(false);
         }
     }
 
     fn process_message_transmitters(&self) {
         let _guard = self.remove_guard(true);
-        for index in 0..self.pool.len() {
-            let transmitter = self.pool.at(index);
+        for index in 0..self.pool.len(self.owner()) {
+            let transmitter = self.pool.at(self.owner(), index);
             if transmitter.handler().state() == TransmitState::Initialized {
                 let _lock = L::lock();
                 self.handle_result(
@@ -986,7 +1028,7 @@ impl<L: Lock + 'static> DoCanTransmitter<L> {
     fn send_next_frames(&self) {
         loop {
             if let Some(index) = self.set_send_lock() {
-                let transmitter = self.pool.at(index);
+                let transmitter = self.pool.at(self.owner(), index);
                 let block_end = if transmitter.min_separation_time_us() == 0 {
                     transmitter.handler().block_end()
                 } else {
@@ -1153,17 +1195,19 @@ impl<L: Lock + 'static> DoCanTransmitter<L> {
     }
 
     fn find_by_reception_address(&self, reception_address: Address) -> Option<usize> {
-        (0..self.pool.len())
-            .find(|&index| self.pool.at(index).reception_address() == reception_address)
+        (0..self.pool.len(self.owner())).find(|&index| {
+            self.pool.at(self.owner(), index).reception_address() == reception_address
+        })
     }
 
     fn find_by_job_handle(&self, job_handle: JobHandle) -> Option<usize> {
-        (0..self.pool.len()).find(|&index| self.pool.at(index).job_handle() == job_handle)
+        (0..self.pool.len(self.owner()))
+            .find(|&index| self.pool.at(self.owner(), index).job_handle() == job_handle)
     }
 
     fn set_send_lock(&self) -> Option<usize> {
         let _lock = L::lock();
-        let len = self.pool.len();
+        let len = self.pool.len(self.owner());
         if self.send_lock.get() || self.pending_send.get() || len == 0 {
             return None;
         }
@@ -1173,7 +1217,7 @@ impl<L: Lock + 'static> DoCanTransmitter<L> {
         let start = self.send_message_transmitter.get();
         loop {
             let index = self.send_message_transmitter.get();
-            if self.pool.at(index).handler().state() == TransmitState::Send {
+            if self.pool.at(self.owner(), index).handler().state() == TransmitState::Send {
                 self.send_lock.set(true);
                 return Some(index);
             }
@@ -1188,7 +1232,7 @@ impl<L: Lock + 'static> DoCanTransmitter<L> {
 
     fn release_send_lock(&self, success: bool) {
         let _lock = L::lock();
-        if success && self.send_message_transmitter.get() < self.pool.len() {
+        if success && self.send_message_transmitter.get() < self.pool.len(self.owner()) {
             self.send_message_transmitter.set(self.send_message_transmitter.get() + 1);
         }
         self.send_lock.set(false);
@@ -1214,8 +1258,10 @@ impl<L: Lock + 'static> DoCanTransmitter<L> {
             self.remove_lock_count.set(self.remove_lock_count.get() - 1);
             if remove && self.remove_lock_count.get() == 0 {
                 let mut index = 0;
-                while self.released_transmitter_count.get() > 0 && index < self.pool.len() {
-                    if self.pool.at(index).handler().is_done() {
+                while self.released_transmitter_count.get() > 0
+                    && index < self.pool.len(self.owner())
+                {
+                    if self.pool.at(self.owner(), index).handler().is_done() {
                         if index == self.send_message_transmitter.get() {
                             self.pending_send.set(false);
                             self.send_message_transmitter.set(index + 1);
@@ -1223,7 +1269,7 @@ impl<L: Lock + 'static> DoCanTransmitter<L> {
                             self.send_message_transmitter
                                 .set(self.send_message_transmitter.get() - 1);
                         }
-                        self.pool.remove(index);
+                        self.pool.remove(self.owner(), index);
                         self.released_transmitter_count
                             .set(self.released_transmitter_count.get() - 1);
                     } else {
@@ -1233,7 +1279,7 @@ impl<L: Lock + 'static> DoCanTransmitter<L> {
             }
             switch_context = self.switch_context.replace(false);
         }
-        self.pool.for_each_removed(&mut |transmitter| {
+        self.pool.for_each_removed(self.owner(), &mut |transmitter| {
             if let (Some(listener), Some(message)) =
                 (transmitter.notification_listener(), transmitter.message())
             {
@@ -1278,7 +1324,7 @@ impl<L: Lock + 'static> DataFrameTransmitterCallback for DoCanTransmitter<L> {
         let _lock = L::lock();
         self.pending_send.set(false);
         if let Some(index) = self.find_by_job_handle(job_handle) {
-            let transmitter = self.pool.at(index);
+            let transmitter = self.pool.at(self.owner(), index);
             self.handle_result(
                 transmitter,
                 transmitter.frames_sent(frame_count, data_size),
