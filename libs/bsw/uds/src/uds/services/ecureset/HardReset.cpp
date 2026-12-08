@@ -16,6 +16,8 @@
 #include "uds/session/DiagSession.h"
 #include "uds/session/IDiagSessionManager.h"
 
+#include <forkpoint/hostcall.h>
+
 namespace uds
 {
 ::etl::array<uint8_t, 2U> const HardReset::sfImplementedRequest = {ServiceId::ECU_RESET, 0x01U};
@@ -39,6 +41,7 @@ DiagReturnCode::Type HardReset::process(
     {
         fDiagDispatcher.fEnabled = false;
         (void)connection.sendPositiveResponse(*this);
+        FPT_REACHABLE("uds: a hard reset is accepted");
         return DiagReturnCode::OK;
     }
 

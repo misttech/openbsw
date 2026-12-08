@@ -27,6 +27,8 @@
 #include <etl/error_handler.h>
 #include <etl/span.h>
 
+#include <forkpoint/hostcall.h>
+
 using ::transport::AbstractTransportLayer;
 using ::transport::TransportConfiguration;
 using ::transport::TransportMessage;
@@ -346,6 +348,7 @@ IncomingDiagConnection::sendNegativeResponse(uint8_t const responseCode, Abstrac
         responseCode,
         &sender);
     ::async::execute(_context, _sendNegativeResponseClosure);
+    FPT_REACHABLE("uds: a negative response is sent");
     return ::uds::ErrorCode::OK;
 }
 

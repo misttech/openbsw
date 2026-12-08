@@ -15,6 +15,8 @@
 #include "busid/BusId.h"
 #include "mcu/mcu.h"
 
+#include <forkpoint/hostcall.h>
+
 namespace
 {
 // FDCAN1 configuration for STM32G474RE
@@ -58,6 +60,7 @@ void CanSystem::init() { transitionDone(); }
 
 void CanSystem::run()
 {
+    FPT_REACHABLE("lifecycle: the can system runs");
     _canRxRunnable.setEnabled(true);
 
     // FdCanDevice::init() configures the accept-all filter (no HW filtering).

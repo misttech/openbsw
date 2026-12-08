@@ -14,6 +14,8 @@
 #include "uds/connection/IncomingDiagConnection.h"
 #include "uds/session/DiagSession.h"
 
+#include <forkpoint/hostcall.h>
+
 namespace uds
 {
 
@@ -51,6 +53,7 @@ DiagReturnCode::Type DemoControlDtcSetting::process(
     PositiveResponse& response = connection.releaseRequestGetResponse();
     (void)response.appendUint8(subFunction);
     (void)connection.sendPositiveResponseInternal(response.getLength(), *this);
+    FPT_REACHABLE("uds: the dtc setting is controlled");
     return DiagReturnCode::OK;
 }
 
