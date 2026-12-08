@@ -1,8 +1,8 @@
 // Copyright 2026 Mist Tecnologia LTDA. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-//! The jobs of `uds/jobs` the demo uses.
+//! The jobs of `uds/jobs` the reference application uses.
 
 pub mod data_identifier;
 
-pub use data_identifier::{DataIdentifierJob, ReadIdentifierFromMemory};
+pub use data_identifier::{DataIdentifierJob, ReadIdentifierFromMemory, WriteIdentifierToMemory};

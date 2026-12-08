@@ -1,7 +1,7 @@
 // Copyright 2026 Mist Tecnologia LTDA. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-//! The services of `uds/services` the demo registers.
+//! The services of `uds/services` the reference application constructs.
 
 pub mod communication_control;
 pub mod read_data;

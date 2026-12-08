@@ -1,8 +1,10 @@
 // Copyright 2026 Mist Tecnologia LTDA. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-//! The dispatcher's configuration: the port of `DiagnosisConfiguration.h` (the connection
-//! pool and the send queue), and of the application's `TransportConfiguration.h`.
+//! The dispatcher's configuration: the port of `DiagnosisConfiguration.h`, of the pool of
+//! connections and the queue of jobs the C++ application declares beside it and hands to
+//! the dispatcher (`etl::pool<IncomingDiagConnection, N>`, `etl::queue<TransportJob, N>`),
+//! and of what the library reads of the application's `TransportConfiguration.h`.
 
 use core::cell::Cell;
 
@@ -11,7 +13,8 @@ use openbsw_transport::{TransportMessage, TransportMessageProcessedListener};
 
 use crate::connection::IncomingDiagConnection;
 
-/// The addresses and sizes of the demo's `TransportConfiguration.h`.
+/// The addresses and sizes of the application's `TransportConfiguration.h` the library
+/// reads.
 #[derive(Clone, Copy, Debug)]
 pub struct TransportConfiguration {
     /// The functional address every ECU answers (`FUNCTIONAL_ALL_ISO14229`).
@@ -53,13 +56,27 @@ impl TransportConfiguration {
             || (address >= self.tester_range_doip.0 && address <= self.tester_range_doip.1)
     }
 
-    /// Whether `message` came from a tester.
+    /// The reference application's values: functional address 0xDF, testers 0xF0..=0xFB and
+    /// 0xEF0..=0xEFB (`TESTER_ADDRESS_RANGE`), 6-byte functional requests and 4095-byte
+    /// messages.
+    pub const REFERENCE_APP: Self = Self {
+        functional_address: 0x00DF,
+        tester_range_8bit: (0x00F0, 0x00FB),
+        tester_range_doip: (0x0EF0, 0x0EFB),
+        max_functional_message_payload_size: 6,
+        diag_payload_size: 4095,
+    };
+
+    /// Whether `message` came from a tester: its source is a 1-byte tester address
+    /// (`isFromTester`).
     pub fn is_from_tester(&self, message: &TransportMessage) -> bool {
-        self.is_tester_address(message.source_id())
+        let source = message.source_id();
+        source >= self.tester_range_8bit.0 && source <= self.tester_range_8bit.1
     }
 }
 
-/// A message to dispatch and who to tell when it was (`transport::TransportJob`).
+/// A message to dispatch and who to tell when it was (`uds::TransportJob`, declared in
+/// `DiagDispatcher.h`).
 #[derive(Clone, Copy)]
 pub struct TransportJob {
     /// The message.
@@ -143,8 +160,6 @@ pub trait DiagnosisConfig: Sync {
     fn context(&self) -> ContextType;
     /// The transport addresses.
     fn transport(&self) -> &TransportConfiguration;
-    /// The outgoing connections the C++ configuration declares, for the shutdown log.
-    fn outgoing_connection_count(&self) -> usize;
     /// Take a free connection, if any.
     fn acquire_incoming_diag_connection(&self) -> Option<&'static IncomingDiagConnection>;
     /// Give `connection` back.
@@ -170,11 +185,9 @@ pub trait DiagnosisConfig: Sync {
     fn pop_send_job(&self) -> Option<TransportJob>;
 }
 
-/// The port of `declare::DiagnosisConfiguration<INCOMING, OUTGOING, QUEUE>`: `INCOMING`
-/// connections and a queue of `QUEUE` jobs; outgoing connections are not ported, only
-/// counted.
-pub struct DiagnosisConfiguration<const INCOMING: usize, const OUTGOING: usize, const QUEUE: usize>
-{
+/// The port of `DiagnosisConfiguration` together with the application's pool of `INCOMING`
+/// connections and its queue of `QUEUE` jobs.
+pub struct DiagnosisConfiguration<const INCOMING: usize, const QUEUE: usize> {
     diag_address: u16,
     broadcast_address: u16,
     diag_bus_id: u8,
@@ -188,16 +201,17 @@ pub struct DiagnosisConfiguration<const INCOMING: usize, const OUTGOING: usize, 
     send_job_queue: TransportJobQueue<QUEUE>,
 }
 
-impl<const INCOMING: usize, const OUTGOING: usize, const QUEUE: usize>
-    DiagnosisConfiguration<INCOMING, OUTGOING, QUEUE>
-{
-    /// The C++ constructor's parameters, plus the transport addresses.
+impl<const INCOMING: usize, const QUEUE: usize> DiagnosisConfiguration<INCOMING, QUEUE> {
+    /// The C++ members in the order the application fills them in (`DiagAddress`,
+    /// `BroadcastAddress`, `MaxResponsePayloadSize`, `DiagBusId`, `ActivateOutgoingPending`,
+    /// `AcceptAllRequests`, `CopyFunctionalRequests`, `Context`), plus the transport
+    /// addresses.
     #[expect(clippy::too_many_arguments, reason = "the C++ constructor's parameters")]
     pub const fn new(
         diag_address: u16,
         broadcast_address: u16,
-        diag_bus_id: u8,
         max_response_payload_size: u16,
+        diag_bus_id: u8,
         activate_outgoing_pending: bool,
         accept_all_requests: bool,
         copy_functional_requests: bool,
@@ -225,8 +239,8 @@ impl<const INCOMING: usize, const OUTGOING: usize, const QUEUE: usize>
     }
 }
 
-impl<const INCOMING: usize, const OUTGOING: usize, const QUEUE: usize> DiagnosisConfig
-    for DiagnosisConfiguration<INCOMING, OUTGOING, QUEUE>
+impl<const INCOMING: usize, const QUEUE: usize> DiagnosisConfig
+    for DiagnosisConfiguration<INCOMING, QUEUE>
 {
     fn diag_address(&self) -> u16 {
         self.diag_address
@@ -264,13 +278,10 @@ impl<const INCOMING: usize, const OUTGOING: usize, const QUEUE: usize> Diagnosis
         &self.transport
     }
 
-    fn outgoing_connection_count(&self) -> usize {
-        OUTGOING
-    }
-
     fn acquire_incoming_diag_connection(&self) -> Option<&'static IncomingDiagConnection> {
         let connection = self.connections.iter().find(|connection| !connection.is_in_use())?;
         connection.set_in_use(true);
+        connection.reset();
         connection.set_context(self.context);
         // SAFETY: a configuration is a `static` of the UDS system, so its connections live
         // forever.

@@ -2,9 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! Jobs below ReadDataByIdentifier and WriteDataByIdentifier: the port of
-//! `jobs/DataIdentifierJob.h` and `jobs/ReadIdentifierFromMemory.h`.
+//! `jobs/DataIdentifierJob.h`, `jobs/ReadIdentifierFromMemory.h` and
+//! `jobs/WriteIdentifierToMemory.h`.
 
-use crate::codes::DiagReturnCode;
+use core::cell::Cell;
+
+use crate::codes::{DiagReturnCode, ServiceId};
 use crate::connection::IncomingDiagConnection;
 use crate::job::{DiagJob, JobBase, Request, compare, request_byte};
 use crate::session::DiagSessionMask;
@@ -68,12 +71,24 @@ impl DiagJob for DataIdentifierJob {
     }
 }
 
-/// Answers a ReadDataByIdentifier of one identifier with fixed bytes
+/// The bytes a [`ReadIdentifierFromMemory`] answers with: the C++ `span<uint8_t const>`,
+/// which may view constant data or memory another job writes.
+#[derive(Clone, Copy)]
+enum ResponseData {
+    Constant(&'static [u8]),
+    Memory(&'static [Cell<u8>]),
+}
+
+/// Answers a ReadDataByIdentifier of one identifier with the bytes of a piece of memory
 /// (`ReadIdentifierFromMemory`).
 pub struct ReadIdentifierFromMemory {
     job: DataIdentifierJob,
-    response_data: &'static [u8],
+    response_data: ResponseData,
 }
+
+// SAFETY: memory that another job writes is read and written on the diagnostic context
+// only, as the C++ array is.
+unsafe impl Sync for ReadIdentifierFromMemory {}
 
 impl ReadIdentifierFromMemory {
     /// A job answering `identifier` with `response_data` in `allowed_sessions`.
@@ -82,10 +97,28 @@ impl ReadIdentifierFromMemory {
         response_data: &'static [u8],
         allowed_sessions: DiagSessionMask,
     ) -> Self {
+        Self::with_data(identifier, ResponseData::Constant(response_data), allowed_sessions)
+    }
+
+    /// A job answering `identifier` with what `memory` holds when asked, for memory a
+    /// write job changes.
+    pub const fn with_memory(
+        identifier: u16,
+        memory: &'static [Cell<u8>],
+        allowed_sessions: DiagSessionMask,
+    ) -> Self {
+        Self::with_data(identifier, ResponseData::Memory(memory), allowed_sessions)
+    }
+
+    const fn with_data(
+        identifier: u16,
+        response_data: ResponseData,
+        allowed_sessions: DiagSessionMask,
+    ) -> Self {
         let [high, low] = identifier.to_be_bytes();
         Self {
             job: DataIdentifierJob::new(
-                &[crate::codes::ServiceId::READ_DATA_BY_IDENTIFIER, high, low],
+                &[ServiceId::READ_DATA_BY_IDENTIFIER, high, low],
                 allowed_sessions,
             ),
             response_data,
@@ -108,13 +141,84 @@ impl DiagJob for ReadIdentifierFromMemory {
         _request: Request<'_>,
     ) -> DiagReturnCode {
         let response = connection.release_request_get_response();
-        let _ = response.append_data(self.response_data);
+        match self.response_data {
+            ResponseData::Constant(data) => {
+                let _ = response.append_data(data);
+            }
+            ResponseData::Memory(memory) => {
+                // `appendData` copies all of the data or, when it does not fit, none of it.
+                if memory.len() <= response.available_data_length() {
+                    for byte in memory {
+                        let _ = response.append_u8(byte.get());
+                    }
+                }
+            }
+        }
         let _ = connection.send_positive_response_internal(response.length() as u16, self);
         DiagReturnCode::Ok
     }
 }
 
-// Ported from DataIdentifierJobTest.cpp and ReadIdentifierFromMemoryJobTest.cpp.
+/// Stores the data of a WriteDataByIdentifier of one identifier in a piece of memory of
+/// exactly that size (`WriteIdentifierToMemory`).
+pub struct WriteIdentifierToMemory {
+    job: DataIdentifierJob,
+    memory: &'static [Cell<u8>],
+}
+
+// SAFETY: the memory is written on the diagnostic context only, as the C++ array is.
+unsafe impl Sync for WriteIdentifierToMemory {}
+
+impl WriteIdentifierToMemory {
+    /// A job storing what is written to `identifier` in `memory`, in `allowed_sessions`.
+    pub const fn new(
+        identifier: u16,
+        memory: &'static [Cell<u8>],
+        allowed_sessions: DiagSessionMask,
+    ) -> Self {
+        let [high, low] = identifier.to_be_bytes();
+        Self {
+            job: DataIdentifierJob::new(
+                &[ServiceId::WRITE_DATA_BY_IDENTIFIER, high, low],
+                allowed_sessions,
+            ),
+            memory,
+        }
+    }
+}
+
+impl DiagJob for WriteIdentifierToMemory {
+    fn base(&self) -> &JobBase {
+        self.job.base()
+    }
+
+    fn verify(&self, request: Request<'_>) -> DiagReturnCode {
+        let result = self.job.verify(request);
+        if result != DiagReturnCode::Ok {
+            return result;
+        }
+        if request.len() != self.memory.len() + 2 {
+            return DiagReturnCode::IsoInvalidFormat;
+        }
+        DiagReturnCode::Ok
+    }
+
+    fn process(
+        &'static self,
+        connection: &'static IncomingDiagConnection,
+        request: Request<'_>,
+    ) -> DiagReturnCode {
+        let _ = connection.release_request_get_response();
+        for (stored, byte) in self.memory.iter().zip(request) {
+            stored.set(byte.get());
+        }
+        let _ = connection.send_positive_response(self);
+        DiagReturnCode::Ok
+    }
+}
+
+// Ported from DataIdentifierJobTest.cpp, ReadIdentifierFromMemoryJobTest.cpp and
+// WritedentifierToMemoryJobTest.cpp.
 #[cfg(test)]
 mod tests {
     extern crate std;
@@ -124,7 +228,7 @@ mod tests {
     use super::*;
     use crate::job::tests::{SESSION_MANAGER, cells, message, new_connection, serial};
     use crate::job::{EMPTY_RESPONSE, set_default_diag_session_manager};
-    use crate::session::APPLICATION_DEFAULT_SESSION;
+    use crate::session::mock::APPLICATION_DEFAULT_SESSION;
 
     #[test]
     fn verify_jobs_responsible_for_their_data_identifier() {
@@ -152,7 +256,7 @@ mod tests {
             Box::leak(Box::new(ReadIdentifierFromMemory::new(
                 0x4242,
                 &TESTDATA,
-                DiagSessionMask::APPLICATION_DEFAULT_SESSION_MASK,
+                crate::session::mock::APPLICATION_DEFAULT_SESSION_MASK,
             )));
         let request = message(10);
         request.set_source_address(0xF1);
@@ -168,5 +272,69 @@ mod tests {
             request.buffer()[3..7].iter().map(core::cell::Cell::get).collect();
         assert_eq!(bytes, TESTDATA);
         assert_eq!(SESSION_MANAGER.accepted_ids(), [0x224242]);
+    }
+
+    fn write_job() -> (&'static WriteIdentifierToMemory, &'static [Cell<u8>]) {
+        let memory = cells(&[0; 4]);
+        let cut = Box::leak(Box::new(WriteIdentifierToMemory::new(
+            0x4242,
+            memory,
+            crate::session::mock::APPLICATION_DEFAULT_SESSION_MASK,
+        )));
+        (cut, memory)
+    }
+
+    #[test]
+    fn execute_valid_request() {
+        let _guard = serial();
+        set_default_diag_session_manager(Some(&SESSION_MANAGER));
+        SESSION_MANAGER.reset(&APPLICATION_DEFAULT_SESSION);
+        let (cut, memory) = write_job();
+        let valid = [0x42, 0x42, 0x42, 0x42, 0x42, 0x42];
+        let request = message(10);
+        request.append(&valid);
+        request.set_payload_length(6);
+        let connection = new_connection(request);
+        assert_eq!(cut.execute(connection, cells(&valid)), DiagReturnCode::Ok);
+        let stored: std::vec::Vec<u8> = memory.iter().map(Cell::get).collect();
+        assert_eq!(stored, valid[2..]);
+    }
+
+    #[test]
+    fn execute_wrong_size_request() {
+        let _guard = serial();
+        set_default_diag_session_manager(Some(&SESSION_MANAGER));
+        SESSION_MANAGER.reset(&APPLICATION_DEFAULT_SESSION);
+        let (cut, memory) = write_job();
+        let connection = new_connection(message(10));
+        assert_eq!(
+            cut.execute(connection, cells(&[0x42, 0x42, 0x42, 0x42])),
+            DiagReturnCode::IsoInvalidFormat
+        );
+        assert!(memory.iter().all(|byte| byte.get() == 0));
+        assert_eq!(
+            cut.execute(connection, cells(&[0x00, 0x00, 0x00, 0x00])),
+            DiagReturnCode::NotResponsible
+        );
+    }
+
+    #[test]
+    fn read_identifier_from_memory_answers_with_what_the_memory_holds() {
+        let _guard = serial();
+        set_default_diag_session_manager(Some(&SESSION_MANAGER));
+        SESSION_MANAGER.reset(&APPLICATION_DEFAULT_SESSION);
+        let memory = cells(&[0x00, 0x01]);
+        let cut: &'static ReadIdentifierFromMemory = Box::leak(Box::new(
+            ReadIdentifierFromMemory::with_memory(0x4242, memory, DiagSessionMask::ALL_SESSIONS),
+        ));
+        memory[1].set(0x7A);
+        let request = message(10);
+        request.append(&[0x22, 0x42, 0x42]);
+        request.set_payload_length(3);
+        let connection = new_connection(request);
+        connection.add_identifier();
+        assert_eq!(cut.execute(connection, cells(&[0x42, 0x42])), DiagReturnCode::Ok);
+        assert_eq!(request.buffer()[3].get(), 0x00);
+        assert_eq!(request.buffer()[4].get(), 0x7A);
     }
 }

@@ -1,9 +1,16 @@
 // Copyright 2026 Mist Tecnologia LTDA. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-//! The diagnostic sessions, ported from the demo's `uds/session/DiagSession.h`, the
-//! library's `ApplicationDefaultSession`, `ApplicationExtendedSession` and
-//! `ProgrammingSession`, `util/Mask.h`, and `IDiagSessionManager.h`.
+//! What the library knows of diagnostic sessions: the interface of `DiagSession` (the
+//! class the application's `udsConfiguration` defines), `util/Mask.h`,
+//! `IDiagSessionChangedListener.h` and `IDiagSessionManager.h`.
+//!
+//! The C++ library names `DiagSession::APPLICATION_DEFAULT_SESSION()` and its siblings and
+//! leaves their definition to the application, resolved when the image is linked. A Rust
+//! crate cannot leave a symbol to a crate that depends on it, so the application's sessions
+//! reach the one class that names them, `DiagnosticSessionControl`, as a [`DiagSessions`]
+//! table. The reference application's sessions are in the `openbsw-uds-configuration`
+//! crate.
 
 use core::cell::Cell;
 
@@ -35,14 +42,25 @@ impl SessionType {
     }
 }
 
-/// A diagnostic session: the port of `DiagSession` and of the three concrete sessions,
-/// whose transition rules are in one place here.
-#[derive(Debug)]
+/// A diagnostic session: the port of the `DiagSession` interface. Its two virtual
+/// functions are the function pointers a concrete session is built with.
 pub struct DiagSession {
     session_type: SessionType,
     index: u8,
+    is_transition_possible: fn(SessionType) -> DiagReturnCode,
+    transition_result: fn(&'static DiagSession, SessionType) -> &'static DiagSession,
 }
 
+impl core::fmt::Debug for DiagSession {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.debug_struct("DiagSession")
+            .field("session_type", &self.session_type)
+            .field("index", &self.index)
+            .finish()
+    }
+}
+
+/// `operator==`: two sessions are equal when their indices are, whatever their kind.
 impl PartialEq for DiagSession {
     fn eq(&self, other: &Self) -> bool {
         self.index == other.index
@@ -52,17 +70,17 @@ impl PartialEq for DiagSession {
 /// The highest session index plus one (`DiagSession::MAX_INDEX`).
 pub const MAX_SESSION_INDEX: u8 = 8;
 
-/// `DiagSession::APPLICATION_DEFAULT_SESSION()`.
-pub static APPLICATION_DEFAULT_SESSION: DiagSession = DiagSession::new(SessionType::Default, 0x01);
-/// `DiagSession::APPLICATION_EXTENDED_SESSION()`.
-pub static APPLICATION_EXTENDED_SESSION: DiagSession =
-    DiagSession::new(SessionType::Extended, 0x03);
-/// `DiagSession::PROGRAMMING_SESSION()`.
-pub static PROGRAMMING_SESSION: DiagSession = DiagSession::new(SessionType::Programming, 0x04);
-
 impl DiagSession {
-    const fn new(session_type: SessionType, index: u8) -> Self {
-        Self { session_type, index }
+    /// A session of `session_type` with bit `index` in a mask, and its two rules:
+    /// `is_transition_possible` (`isTransitionPossible`) and `transition_result`
+    /// (`getTransitionResult`, which is handed the session itself to return "no change").
+    pub const fn new(
+        session_type: SessionType,
+        index: u8,
+        is_transition_possible: fn(SessionType) -> DiagReturnCode,
+        transition_result: fn(&'static DiagSession, SessionType) -> &'static DiagSession,
+    ) -> Self {
+        Self { session_type, index, is_transition_possible, transition_result }
     }
 
     /// The bit of this session in a mask (`toIndex`).
@@ -82,37 +100,28 @@ impl DiagSession {
 
     /// Whether this session may switch to `target` (`isTransitionPossible`).
     pub fn is_transition_possible(&self, target: SessionType) -> DiagReturnCode {
-        match (self.session_type, target) {
-            (SessionType::Default, SessionType::Default | SessionType::Extended) => {
-                DiagReturnCode::Ok
-            }
-            (SessionType::Default, SessionType::Programming) => {
-                DiagReturnCode::IsoSubfunctionNotSupportedInActiveSession
-            }
-            (SessionType::Extended, _) => DiagReturnCode::Ok,
-            (SessionType::Programming, SessionType::Default | SessionType::Programming) => {
-                DiagReturnCode::Ok
-            }
-            (SessionType::Programming, SessionType::Extended) => {
-                DiagReturnCode::IsoSubfunctionNotSupported
-            }
-        }
+        (self.is_transition_possible)(target)
     }
 
-    /// The session a switch to `target` ends in (`getTransitionResult`): the target where
-    /// the C++ session knows it, else this session.
+    /// The session a switch to `target` ends in (`getTransitionResult`).
     pub fn transition_result(&'static self, target: SessionType) -> &'static DiagSession {
-        match (self.session_type, target) {
-            (SessionType::Default, SessionType::Extended) => &APPLICATION_EXTENDED_SESSION,
-            (SessionType::Extended, SessionType::Default) => &APPLICATION_DEFAULT_SESSION,
-            (SessionType::Extended, SessionType::Programming) => &PROGRAMMING_SESSION,
-            (SessionType::Programming, SessionType::Default) => &APPLICATION_DEFAULT_SESSION,
-            _ => self,
-        }
+        (self.transition_result)(self, target)
     }
 
     /// Called when the session becomes active (`enter`); nothing happens.
     pub fn enter(&self) {}
+}
+
+/// The application's sessions the library names: `DiagSession::APPLICATION_DEFAULT_SESSION()`,
+/// `APPLICATION_EXTENDED_SESSION()` and `PROGRAMMING_SESSION()`.
+#[derive(Debug)]
+pub struct DiagSessions {
+    /// `APPLICATION_DEFAULT_SESSION()`.
+    pub application_default: &'static DiagSession,
+    /// `APPLICATION_EXTENDED_SESSION()`.
+    pub application_extended: &'static DiagSession,
+    /// `PROGRAMMING_SESSION()`.
+    pub programming: &'static DiagSession,
 }
 
 /// A set of sessions: the port of `Mask<DiagSession>`, one bit per session index.
@@ -124,10 +133,6 @@ impl DiagSessionMask {
     pub const EMPTY: Self = Self(0);
     /// Every session (`DiagSession::ALL_SESSIONS()`).
     pub const ALL_SESSIONS: Self = Self(0xFF);
-    /// The extended session alone (`DiagSession::APPLICATION_EXTENDED_SESSION_MASK()`).
-    pub const APPLICATION_EXTENDED_SESSION_MASK: Self = Self(1 << 0x03);
-    /// The default session alone.
-    pub const APPLICATION_DEFAULT_SESSION_MASK: Self = Self(1 << 0x01);
 
     /// A mask of `bits`.
     pub const fn new(bits: u8) -> Self {
@@ -225,10 +230,72 @@ pub trait DiagSessionManager: Sync {
     fn remove_diag_session_listener(&self, listener: &'static dyn DiagSessionChangedListener);
 }
 
-// Ported from the session rules of ApplicationDefaultSession.cpp, ApplicationExtendedSession.cpp
-// and ProgrammingSession.cpp, and from the demo's DiagSession.cpp.
+/// The sessions of the library's unit tests: the port of
+/// `test/mock/src/uds/session/DiagSession.cpp`.
+#[cfg(test)]
+pub(crate) mod mock {
+    use super::*;
+
+    pub(crate) static APPLICATION_DEFAULT_SESSION: DiagSession =
+        DiagSession::new(SessionType::Default, 0x01, default_possible, default_result);
+    pub(crate) static APPLICATION_EXTENDED_SESSION: DiagSession =
+        DiagSession::new(SessionType::Extended, 0x03, extended_possible, extended_result);
+    pub(crate) static PROGRAMMING_SESSION: DiagSession =
+        DiagSession::new(SessionType::Programming, 0x04, programming_possible, programming_result);
+    pub(crate) static SESSIONS: DiagSessions = DiagSessions {
+        application_default: &APPLICATION_DEFAULT_SESSION,
+        application_extended: &APPLICATION_EXTENDED_SESSION,
+        programming: &PROGRAMMING_SESSION,
+    };
+    pub(crate) const APPLICATION_EXTENDED_SESSION_MASK: DiagSessionMask =
+        DiagSessionMask::new(1 << 0x03);
+    pub(crate) const APPLICATION_DEFAULT_SESSION_MASK: DiagSessionMask =
+        DiagSessionMask::new(1 << 0x01);
+
+    fn default_possible(target: SessionType) -> DiagReturnCode {
+        match target {
+            SessionType::Default | SessionType::Extended => DiagReturnCode::Ok,
+            SessionType::Programming => DiagReturnCode::IsoSubfunctionNotSupportedInActiveSession,
+        }
+    }
+
+    fn default_result(this: &'static DiagSession, target: SessionType) -> &'static DiagSession {
+        match target {
+            SessionType::Extended => &APPLICATION_EXTENDED_SESSION,
+            _ => this,
+        }
+    }
+
+    fn extended_possible(_target: SessionType) -> DiagReturnCode {
+        DiagReturnCode::Ok
+    }
+
+    fn extended_result(this: &'static DiagSession, target: SessionType) -> &'static DiagSession {
+        match target {
+            SessionType::Default => &APPLICATION_DEFAULT_SESSION,
+            SessionType::Programming => &PROGRAMMING_SESSION,
+            SessionType::Extended => this,
+        }
+    }
+
+    fn programming_possible(target: SessionType) -> DiagReturnCode {
+        match target {
+            SessionType::Default | SessionType::Programming => DiagReturnCode::Ok,
+            SessionType::Extended => DiagReturnCode::IsoSubfunctionNotSupported,
+        }
+    }
+
+    fn programming_result(this: &'static DiagSession, target: SessionType) -> &'static DiagSession {
+        match target {
+            SessionType::Default => &APPLICATION_DEFAULT_SESSION,
+            _ => this,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
+    use super::mock::*;
     use super::*;
 
     #[test]
@@ -247,25 +314,17 @@ mod tests {
     #[test]
     fn masks_match_sessions() {
         assert!(DiagSessionMask::ALL_SESSIONS.matches(&PROGRAMMING_SESSION));
-        assert!(
-            DiagSessionMask::APPLICATION_EXTENDED_SESSION_MASK
-                .matches(&APPLICATION_EXTENDED_SESSION)
-        );
-        assert!(
-            !DiagSessionMask::APPLICATION_EXTENDED_SESSION_MASK
-                .matches(&APPLICATION_DEFAULT_SESSION)
-        );
+        assert!(APPLICATION_EXTENDED_SESSION_MASK.matches(&APPLICATION_EXTENDED_SESSION));
+        assert!(!APPLICATION_EXTENDED_SESSION_MASK.matches(&APPLICATION_DEFAULT_SESSION));
         assert!(!DiagSessionMask::EMPTY.matches(&APPLICATION_DEFAULT_SESSION));
         let mask = DiagSessionMask::EMPTY.with(&APPLICATION_DEFAULT_SESSION);
-        assert_eq!(mask, DiagSessionMask::APPLICATION_DEFAULT_SESSION_MASK);
+        assert_eq!(mask, APPLICATION_DEFAULT_SESSION_MASK);
         assert_eq!(mask.without(&APPLICATION_DEFAULT_SESSION), DiagSessionMask::EMPTY);
     }
 
     #[test]
-    fn default_session_transitions() {
+    fn a_session_asks_its_rules() {
         let cut = &APPLICATION_DEFAULT_SESSION;
-        assert_eq!(cut.is_transition_possible(SessionType::Default), DiagReturnCode::Ok);
-        assert_eq!(cut.is_transition_possible(SessionType::Extended), DiagReturnCode::Ok);
         assert_eq!(
             cut.is_transition_possible(SessionType::Programming),
             DiagReturnCode::IsoSubfunctionNotSupportedInActiveSession
@@ -275,39 +334,5 @@ mod tests {
             &APPLICATION_EXTENDED_SESSION
         ));
         assert!(core::ptr::eq(cut.transition_result(SessionType::Default), cut));
-        assert!(core::ptr::eq(cut.transition_result(SessionType::Programming), cut));
-    }
-
-    #[test]
-    fn extended_session_transitions() {
-        let cut = &APPLICATION_EXTENDED_SESSION;
-        for target in [SessionType::Default, SessionType::Extended, SessionType::Programming] {
-            assert_eq!(cut.is_transition_possible(target), DiagReturnCode::Ok);
-        }
-        assert!(core::ptr::eq(
-            cut.transition_result(SessionType::Default),
-            &APPLICATION_DEFAULT_SESSION
-        ));
-        assert!(core::ptr::eq(
-            cut.transition_result(SessionType::Programming),
-            &PROGRAMMING_SESSION
-        ));
-        assert!(core::ptr::eq(cut.transition_result(SessionType::Extended), cut));
-    }
-
-    #[test]
-    fn programming_session_transitions() {
-        let cut = &PROGRAMMING_SESSION;
-        assert_eq!(cut.is_transition_possible(SessionType::Default), DiagReturnCode::Ok);
-        assert_eq!(cut.is_transition_possible(SessionType::Programming), DiagReturnCode::Ok);
-        assert_eq!(
-            cut.is_transition_possible(SessionType::Extended),
-            DiagReturnCode::IsoSubfunctionNotSupported
-        );
-        assert!(core::ptr::eq(
-            cut.transition_result(SessionType::Default),
-            &APPLICATION_DEFAULT_SESSION
-        ));
-        assert!(core::ptr::eq(cut.transition_result(SessionType::Extended), cut));
     }
 }

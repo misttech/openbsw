@@ -1,9 +1,9 @@
 // Copyright 2026 Mist Tecnologia LTDA. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-//! The transport layer that turns requests into jobs: the port of `DiagDispatcher.h`
-//! (`DiagDispatcher2`, as the demo is built with) and `connection/DiagConnectionManager.h`,
-//! without outgoing connections.
+//! The transport layer that turns requests into jobs: the port of `DiagDispatcher.h` and
+//! `IDiagDispatcher.h` as the library is built by default, with `UDS_ENABLE_OUTGOING` off
+//! (no outgoing connections, so no `OutgoingDiagConnectionManager`).
 
 use core::cell::Cell;
 use core::marker::PhantomData;
@@ -22,159 +22,19 @@ use crate::UDS;
 use crate::codes::DiagReturnCode;
 use crate::config::{DiagnosisConfig, TransportJob};
 use crate::connection::{DiagConnectionOwner, IncomingDiagConnection};
-use crate::job::{DiagJob, DiagJobRoot, JobErrorCode};
+use crate::job::DiagJobRoot;
 use crate::session::DiagSessionManager;
 use crate::uds_config::BUSY_MESSAGE_EXTRA_BYTES;
 
-/// What a session control needs of the dispatcher: to switch it off for a programming
-/// session (`IDiagDispatcher::disable`).
+/// What a session control and the reset services need of the dispatcher: its `fEnabled`
+/// flag (`IDiagDispatcher`), which they clear to refuse new requests.
 pub trait DispatcherControl: Sync {
-    /// Refuse new requests.
+    /// Refuse new requests (`fEnabled = false`).
     fn disable(&self);
-    /// Take requests again.
+    /// Take requests again (`fEnabled = true`).
     fn enable(&self);
-    /// Whether requests are taken.
+    /// Whether requests are taken (`fEnabled`).
     fn is_enabled(&self) -> bool;
-}
-
-/// Hands out connections and takes them back: the port of `DiagConnectionManager`.
-pub struct DiagConnectionManager<L: Lock + 'static> {
-    config: &'static dyn DiagnosisConfig,
-    outgoing_sender: &'static dyn TransportLayer,
-    outgoing_provider: &'static dyn TransportMessageProvider,
-    dispatcher: &'static DiagDispatcher<L>,
-    shutdown_requested: Cell<bool>,
-    _lock: PhantomData<fn() -> L>,
-}
-
-// SAFETY: the flag changes on the diagnostic context.
-unsafe impl<L: Lock + 'static> Sync for DiagConnectionManager<L> {}
-
-impl<L: Lock + 'static> DiagConnectionManager<L> {
-    /// A manager of `config`'s connections, answering through `outgoing_sender` with
-    /// messages from `outgoing_provider`, for `dispatcher`.
-    pub const fn new(
-        config: &'static dyn DiagnosisConfig,
-        outgoing_sender: &'static dyn TransportLayer,
-        outgoing_provider: &'static dyn TransportMessageProvider,
-        dispatcher: &'static DiagDispatcher<L>,
-    ) -> Self {
-        Self {
-            config,
-            outgoing_sender,
-            outgoing_provider,
-            dispatcher,
-            shutdown_requested: Cell::new(false),
-            _lock: PhantomData,
-        }
-    }
-
-    /// Take requests again.
-    pub fn init(&self) {
-        self.shutdown_requested.set(false);
-    }
-
-    /// Stop taking requests and report once every connection is back.
-    pub fn shutdown(&'static self) {
-        self.shutdown_requested.set(true);
-        self.check_shutdown_progress();
-    }
-
-    /// Whether response-pending answers are sent.
-    pub fn is_pending_activated(&self) -> bool {
-        self.config.activate_outgoing_pending()
-    }
-
-    /// The bus of the layer.
-    pub fn bus_id(&self) -> u8 {
-        self.config.diag_bus_id()
-    }
-
-    /// Open a connection for `request`, if one is free and no shutdown is under way.
-    pub fn request_incoming_connection(
-        &'static self,
-        request: &'static TransportMessage,
-    ) -> Option<&'static IncomingDiagConnection> {
-        if self.shutdown_requested.get() {
-            return None;
-        }
-        let connection = {
-            let _lock = L::lock();
-            self.config.acquire_incoming_diag_connection()
-        };
-        let Some(connection) = connection else {
-            log_warn!(
-                UDS,
-                b"No incoming diag connection available for 0x%x --> 0x%x, service 0x%x",
-                request.source_id(),
-                request.target_id(),
-                request.service_id()
-            );
-            return None;
-        };
-        connection.assign(
-            self,
-            self.outgoing_sender,
-            self.dispatcher.session_manager(),
-            request,
-            self.config.transport().functional_address,
-        );
-        connection.open(self.config.activate_outgoing_pending());
-        Some(connection)
-    }
-
-    /// Nothing waits for an outgoing response here.
-    pub fn process_pending_responses(&self) {}
-
-    fn check_shutdown_progress(&'static self) {
-        if !self.shutdown_requested.get() {
-            return;
-        }
-        let in_use = self.config.incoming_connections_in_use();
-        let total = self.config.incoming_connection_count();
-        let outgoing = self.config.outgoing_connection_count();
-        // The C++ asks the pool whether it is `full()`: a pool with free slots reports a
-        // problem, so a quiet shutdown logs this line.
-        if in_use != total {
-            log_error!(
-                UDS,
-                b"DiagConnectionManager::problem at shutdown(in: %d/%d, out: %d/%d)",
-                in_use as u32,
-                total as u32,
-                outgoing as u32,
-                outgoing as u32
-            );
-            self.config.clear_incoming_diag_connections();
-        }
-        log_debug!(UDS, b"DiagConnectionManager shutdown complete");
-        self.dispatcher.connection_manager_shutdown_complete();
-    }
-}
-
-impl<L: Lock + 'static> DiagConnectionOwner for DiagConnectionManager<L> {
-    fn diag_connection_terminated(&self, connection: &'static IncomingDiagConnection) {
-        if let (Some(listener), Some(request)) =
-            (connection.request_notification_listener(), connection.request_message())
-        {
-            request.reset_valid_bytes();
-            let _ = request.increase_valid_bytes(request.payload_length());
-            listener.transport_message_processed(request, ProcessingResult::NoError);
-        }
-        if let Some(response) = connection.response_message() {
-            self.outgoing_provider.release_transport_message(response);
-        }
-        {
-            let _lock = L::lock();
-            self.config.release_incoming_diag_connection(connection);
-        }
-        // SAFETY: the manager is a field of the dispatcher, a `static` of the UDS system.
-        let this: &'static Self = unsafe { &*(self as *const Self) };
-        this.check_shutdown_progress();
-    }
-
-    fn source_diag_id(&self) -> u16 {
-        self.config.diag_address()
-    }
 }
 
 /// The runnable that drains the send queue on the diagnostic context.
@@ -195,33 +55,44 @@ impl<L: Lock + 'static> Runnable for ProcessQueue<L> {
 
 const BUSY_MESSAGE_LENGTH: usize = 3;
 
-/// The diagnostic transport layer: the port of `DiagDispatcher2`. The router hands it the
+/// What `precheckRequest` found.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum PrecheckResult {
+    Abort,
+    Busy,
+    Ready,
+}
+
+/// The diagnostic transport layer: the port of `DiagDispatcher`. The router hands it the
 /// requests for this ECU; it opens a connection for each and runs it through the job tree.
 pub struct DiagDispatcher<L: Lock + 'static> {
+    this: &'static Self,
     config: &'static dyn DiagnosisConfig,
     helper: ProvidingListenerHelper,
     node: LayerNode,
     session_manager: &'static dyn DiagSessionManager,
     job_root: &'static DiagJobRoot,
     enabled: Cell<bool>,
-    connection_manager: DiagConnectionManager<L>,
+    connection_shutdown_requested: Cell<bool>,
     shutdown_delegate: Cell<Option<ShutdownDelegate>>,
     default_processed_listener: DefaultTransportMessageProcessedListener,
     busy_message: TransportMessage,
     busy_message_buffer: [Cell<u8>; BUSY_MESSAGE_LENGTH + BUSY_MESSAGE_EXTRA_BYTES],
     process_queue_call: ProcessQueue<L>,
     global: &'static LoggerComponent,
+    _lock: PhantomData<fn() -> L>,
 }
 
 // SAFETY: the flags change on the diagnostic context or during lifecycle transitions; the
-// queue under `L`.
+// queue and the pool under `L`.
 unsafe impl<L: Lock + 'static> Sync for DiagDispatcher<L> {}
 
 impl<L: Lock + 'static> DiagDispatcher<L> {
-    /// A dispatcher over `config`, with `session_manager` and the jobs below `job_root`,
-    /// given its own `'static` address; `bus_id` is `config`'s diagnostic bus again, since
-    /// a `const fn` cannot ask the configuration; `global` is the application's GLOBAL log
-    /// component, which the busy paths shout at.
+    /// A dispatcher over `config` (the configuration with its connection pool and send
+    /// queue), with `session_manager` and the jobs below `job_root`, given its own
+    /// `'static` address; `bus_id` is `config`'s diagnostic bus again, since a `const fn`
+    /// cannot ask the configuration; `global` is the application's GLOBAL log component,
+    /// which the busy paths shout at.
     pub const fn new(
         this: &'static Self,
         config: &'static dyn DiagnosisConfig,
@@ -231,13 +102,14 @@ impl<L: Lock + 'static> DiagDispatcher<L> {
         global: &'static LoggerComponent,
     ) -> Self {
         Self {
+            this,
             config,
             helper: ProvidingListenerHelper::new(bus_id),
             node: LayerNode::new(),
             session_manager,
             job_root,
             enabled: Cell::new(true),
-            connection_manager: DiagConnectionManager::new(config, this, &this.helper, this),
+            connection_shutdown_requested: Cell::new(false),
             shutdown_delegate: Cell::new(None),
             default_processed_listener: DefaultTransportMessageProcessedListener,
             busy_message: TransportMessage::with_buffer(&this.busy_message_buffer),
@@ -245,32 +117,13 @@ impl<L: Lock + 'static> DiagDispatcher<L> {
                 BUSY_MESSAGE_LENGTH + BUSY_MESSAGE_EXTRA_BYTES],
             process_queue_call: ProcessQueue { owner: this, node: QueueNode::new() },
             global,
+            _lock: PhantomData,
         }
     }
 
-    /// The session manager (`IDiagDispatcher::getDiagSessionManager`).
+    /// The session manager (`fSessionManager`).
     pub fn session_manager(&self) -> &'static dyn DiagSessionManager {
         self.session_manager
-    }
-
-    /// The connection manager.
-    pub fn connection_manager(&self) -> &DiagConnectionManager<L> {
-        &self.connection_manager
-    }
-
-    /// Add `job` to the tree (`IDiagDispatcher::addAbstractDiagJob`).
-    pub fn add_abstract_diag_job(&self, job: &'static dyn DiagJob) -> JobErrorCode {
-        self.job_root.base().add_abstract_diag_job(job)
-    }
-
-    /// Take `job` out of the tree (`IDiagDispatcher::removeAbstractDiagJob`).
-    pub fn remove_abstract_diag_job(&self, job: &'static dyn DiagJob) {
-        self.job_root.base().remove_abstract_diag_job(job);
-    }
-
-    /// This ECU's address (`getSourceId`).
-    pub fn source_id(&self) -> u16 {
-        self.config.diag_address()
     }
 
     /// Queue `message` as a request resuming after a reset (`resume`).
@@ -279,6 +132,9 @@ impl<L: Lock + 'static> DiagDispatcher<L> {
         message: &'static TransportMessage,
         listener: Option<&'static dyn TransportMessageProcessedListener>,
     ) -> LayerErrorCode {
+        if !self.enabled.get() {
+            return LayerErrorCode::SendFail;
+        }
         let target = message.target_id();
         let broadcast = self.config.broadcast_address();
         if target != self.config.diag_address()
@@ -293,7 +149,11 @@ impl<L: Lock + 'static> DiagDispatcher<L> {
             return LayerErrorCode::SendFail;
         }
         message.set_target_address(TransportMessage::INVALID_ADDRESS);
-        self.enqueue_message(message, listener)
+        let result = self.enqueue_message(message, listener);
+        if result == LayerErrorCode::Ok {
+            self.trigger();
+        }
+        result
     }
 
     fn send_local(
@@ -313,6 +173,11 @@ impl<L: Lock + 'static> DiagDispatcher<L> {
                 LayerErrorCode::SendFail
             };
         }
+        // Existing incoming connections can still send responses, but new requests are
+        // blocked once the dispatcher is disabled.
+        if !self.enabled.get() {
+            return LayerErrorCode::SendFail;
+        }
         let target = message.target_id();
         let broadcast = self.config.broadcast_address();
         if target != self.config.diag_address()
@@ -326,7 +191,11 @@ impl<L: Lock + 'static> DiagDispatcher<L> {
             );
             return LayerErrorCode::SendFail;
         }
-        self.enqueue_message(message, listener)
+        let result = self.enqueue_message(message, listener);
+        if result == LayerErrorCode::Ok {
+            self.trigger();
+        }
+        result
     }
 
     fn enqueue_message(
@@ -334,9 +203,6 @@ impl<L: Lock + 'static> DiagDispatcher<L> {
         message: &'static TransportMessage,
         listener: Option<&'static dyn TransportMessageProcessedListener>,
     ) -> LayerErrorCode {
-        if !self.enabled.get() {
-            return LayerErrorCode::SendFail;
-        }
         if !message.is_complete() {
             return LayerErrorCode::MessageIncomplete;
         }
@@ -348,28 +214,37 @@ impl<L: Lock + 'static> DiagDispatcher<L> {
             })
         };
         if pushed {
-            self.trigger();
             return LayerErrorCode::Ok;
         }
         log_warn!(UDS, b"SendJobQueue full.");
         LayerErrorCode::QueueFull
     }
 
-    fn process_queue(&'static self) {
+    /// Dispatch every queued request (`processQueue`); runs on the diagnostic context.
+    pub fn process_queue(&'static self) {
         loop {
             let job = {
                 let _lock = L::lock();
                 self.config.pop_send_job()
             };
-            let Some(job) = job else {
+            let Some(mut job) = job else {
                 break;
             };
-            self.dispatch_incoming_request(job);
+            let precheck_result = self.precheck_request(&mut job);
+            let mut send_busy_negative_response = precheck_result == PrecheckResult::Busy;
+            if precheck_result == PrecheckResult::Ready && !self.connection_shutdown_requested.get()
+            {
+                send_busy_negative_response = self.dispatch_incoming_request(&job);
+            }
+            if send_busy_negative_response {
+                self.send_busy_response(job.message);
+                job.processed_listener
+                    .transport_message_processed(job.message, ProcessingResult::NoError);
+            }
         }
-        self.connection_manager.process_pending_responses();
     }
 
-    fn dispatch_incoming_request(&'static self, mut job: TransportJob) {
+    fn precheck_request(&'static self, job: &mut TransportJob) -> PrecheckResult {
         let is_resuming = job.message.target_id() == TransportMessage::INVALID_ADDRESS;
         if is_resuming {
             job.message.set_target_address(self.config.diag_address());
@@ -381,9 +256,8 @@ impl<L: Lock + 'static> DiagDispatcher<L> {
             log_warn!(UDS, b"Request from invalid source 0x%x discarded", job.message.source_id());
             job.processed_listener
                 .transport_message_processed(job.message, ProcessingResult::ErrorGeneral);
-            return;
+            return PrecheckResult::Abort;
         }
-        let mut send_busy_negative_response = false;
         if self.config.copy_functional_requests()
             && self.config.transport().is_functionally_addressed(job.message)
         {
@@ -396,39 +270,66 @@ impl<L: Lock + 'static> DiagDispatcher<L> {
                 }
                 None => {
                     log_critical!(self.global, b"!!!! Busy because no functional buffer!");
-                    send_busy_negative_response = true;
+                    return PrecheckResult::Busy;
                 }
             }
         }
-        if !send_busy_negative_response {
-            match self.connection_manager.request_incoming_connection(job.message) {
-                Some(connection) => {
-                    log_debug!(
-                        UDS,
-                        b"Opening incoming connection 0x%x --> 0x%x, service 0x%x",
-                        connection.source_address(),
-                        connection.target_address(),
-                        connection.service_id()
-                    );
-                    connection.set_resuming(is_resuming);
-                    connection.set_request_notification_listener(job.processed_listener);
-                    let result = self.job_root.execute(connection, job.message.payload());
-                    if result != DiagReturnCode::Ok {
-                        let _ = connection.send_negative_response(result.as_byte(), self.job_root);
-                        connection.terminate();
-                    }
-                }
-                None => {
-                    log_critical!(self.global, b"!!!! Busy because no incoming connection!");
-                    send_busy_negative_response = true;
-                }
-            }
+        PrecheckResult::Ready
+    }
+
+    /// Open a connection for `job` and run it through the tree; returns whether the tester
+    /// is to be told this ECU is busy.
+    fn dispatch_incoming_request(&'static self, job: &TransportJob) -> bool {
+        let Some(connection) = self.request_incoming_connection(job) else {
+            return true;
+        };
+        connection.set_diag_dispatcher(Some(self));
+        let result = self.job_root.execute(connection, job.message.payload());
+        if result != DiagReturnCode::Ok {
+            let _ = connection.send_negative_response(result.as_byte(), self.job_root);
+            connection.terminate();
         }
-        if send_busy_negative_response {
-            self.send_busy_response(job.message);
-            job.processed_listener
-                .transport_message_processed(job.message, ProcessingResult::NoError);
-        }
+        false
+    }
+
+    fn request_incoming_connection(
+        &'static self,
+        job: &TransportJob,
+    ) -> Option<&'static IncomingDiagConnection> {
+        let connection = {
+            let _lock = L::lock();
+            self.config.acquire_incoming_diag_connection()
+        };
+        let Some(connection) = connection else {
+            log_warn!(
+                UDS,
+                b"No incoming diag connection available for 0x%x --> 0x%x, service 0x%x",
+                job.message.source_id(),
+                job.message.target_id(),
+                job.message.service_id()
+            );
+            log_critical!(self.global, b"!!!! Busy because no incoming connection!");
+            return None;
+        };
+        connection.assign(
+            self,
+            self.session_manager,
+            job.message,
+            self.config.transport().functional_address,
+            self.config.diag_address(),
+        );
+        connection.open(self.config.activate_outgoing_pending());
+        connection.set_request_message(Some(job.message));
+        connection.set_response_message(None);
+        connection.set_request_notification_listener(job.processed_listener);
+        log_debug!(
+            UDS,
+            b"Opening incoming connection 0x%x --> 0x%x, service 0x%x",
+            connection.source_address(),
+            connection.target_address(),
+            connection.service_id()
+        );
+        Some(connection)
     }
 
     fn copy_functional_request(
@@ -467,15 +368,62 @@ impl<L: Lock + 'static> DiagDispatcher<L> {
         }
     }
 
+    /// Stop opening connections and report once the pool is empty
+    /// (`shutdownIncomingConnections`, whose delegate is always
+    /// `connectionManagerShutdownComplete`).
+    fn shutdown_incoming_connections(&'static self) {
+        self.connection_shutdown_requested.set(true);
+        self.check_connection_shutdown_progress();
+    }
+
+    fn check_connection_shutdown_progress(&'static self) {
+        if !self.connection_shutdown_requested.get() {
+            return;
+        }
+        let in_use = self.config.incoming_connections_in_use();
+        if in_use != 0 {
+            log_error!(
+                UDS,
+                b"DiagDispatcher::problem at shutdown(in: %d/%d)",
+                in_use as u32,
+                self.config.incoming_connection_count() as u32
+            );
+            self.config.clear_incoming_diag_connections();
+        }
+        log_debug!(UDS, b"DiagDispatcher incoming connection shutdown complete");
+        self.connection_manager_shutdown_complete();
+    }
+
     fn trigger(&'static self) {
         openbsw_async::execute(self.config.context(), &self.process_queue_call);
     }
 
     fn connection_manager_shutdown_complete(&'static self) {
-        log_debug!(UDS, b"DiagDispatcher2::connectionManagerShutdownComplete()");
+        log_debug!(UDS, b"DiagDispatcher::connectionManagerShutdownComplete()");
         if let Some(delegate) = self.shutdown_delegate.get() {
             delegate.shutdown_done(self);
         }
+    }
+}
+
+impl<L: Lock + 'static> DiagConnectionOwner for DiagDispatcher<L> {
+    fn diag_connection_terminated(&self, connection: &'static IncomingDiagConnection) {
+        if let (Some(listener), Some(request)) =
+            (connection.request_notification_listener(), connection.request_message())
+        {
+            request.reset_valid_bytes();
+            let _ = request.increase_valid_bytes(request.payload_length());
+            listener.transport_message_processed(request, ProcessingResult::NoError);
+        }
+        if let Some(response) = connection.response_message() {
+            self.helper.release_transport_message(response);
+        }
+        {
+            let _lock = L::lock();
+            self.config.release_incoming_diag_connection(connection);
+        }
+        connection.clear_references();
+        self.this.check_connection_shutdown_progress();
     }
 }
 
@@ -499,21 +447,22 @@ impl<L: Lock + 'static> TransportLayer for DiagDispatcher<L> {
     }
 
     fn init(&'static self) -> LayerErrorCode {
+        // The C++ constructor builds the busy message; a `const fn` cannot.
         self.busy_message.reset_valid_bytes();
         let _ = self.busy_message.append_byte(DiagReturnCode::NEGATIVE_RESPONSE_IDENTIFIER);
         let _ = self.busy_message.append_byte(0x00);
         let _ = self.busy_message.append_byte(DiagReturnCode::IsoBusyRepeatRequest.as_byte());
         self.busy_message.set_payload_length(BUSY_MESSAGE_LENGTH as u16);
-        self.connection_manager.init();
-        self.enable();
+        self.connection_shutdown_requested.set(false);
+        self.enabled.set(true);
         LayerErrorCode::Ok
     }
 
     fn shutdown(&'static self, done: ShutdownDelegate) -> bool {
-        log_debug!(UDS, b"DiagDispatcher2::shutdown()");
-        self.disable();
+        log_debug!(UDS, b"DiagDispatcher::shutdown()");
+        self.enabled.set(false);
         self.shutdown_delegate.set(Some(done));
-        self.connection_manager.shutdown();
+        self.shutdown_incoming_connections();
         false
     }
 
@@ -544,7 +493,7 @@ impl<L: Lock + 'static> TransportMessageProcessedListener for DiagDispatcher<L> 
     }
 }
 
-// The demo's UDS system end to end, against the responses the C++ demo gives in Forkpoint:
+// A small UDS system end to end:
 // the dispatcher, the session control, the services the demo registers, and a router that
 // answers like TransportRouterSimple with a DoCAN layer behind it.
 #[cfg(test)]
@@ -565,7 +514,7 @@ mod tests {
     use super::*;
     use crate::config::{DiagnosisConfiguration, TransportConfiguration};
     use crate::job::tests::{cells, serial};
-    use crate::job::{Request, set_default_diag_session_manager, set_diag_job_root};
+    use crate::job::{DiagJob, Request, set_default_diag_session_manager, set_diag_job_root};
     use crate::jobs::{DataIdentifierJob, ReadIdentifierFromMemory};
     use crate::lifecycle::{ShutdownType, UdsLifecycleConnector};
     use crate::persistence::SessionPersistence;
@@ -574,9 +523,11 @@ mod tests {
         RequestRoutineResults, RoutineControl, StartRoutine, StopRoutine, TesterPresent,
         WriteDataByIdentifier,
     };
-    use crate::session::{
-        APPLICATION_DEFAULT_SESSION, APPLICATION_EXTENDED_SESSION, DiagSessionMask, SessionType,
+    use crate::session::mock::{
+        APPLICATION_DEFAULT_SESSION, APPLICATION_EXTENDED_SESSION,
+        APPLICATION_EXTENDED_SESSION_MASK, SESSIONS,
     };
+    use crate::session::{DiagSessionMask, SessionType};
 
     const CONTEXT: openbsw_async::ContextType = 1;
     const SELFDIAG: u8 = 1;
@@ -736,13 +687,14 @@ mod tests {
     static GLOBAL: LoggerComponent = LoggerComponent::new();
     static JOB_ROOT: DiagJobRoot = DiagJobRoot::new();
     static SESSION_CONTROL: DiagnosticSessionControl =
-        DiagnosticSessionControl::new(&LIFECYCLE, CONTEXT, &PERSISTENCE);
-    static COMMUNICATION_CONTROL: CommunicationControl = CommunicationControl::with_default_mask();
-    static CONFIGURATION: DiagnosisConfiguration<5, 1, 16> = DiagnosisConfiguration::new(
+        DiagnosticSessionControl::new(&LIFECYCLE, CONTEXT, &PERSISTENCE, &SESSIONS);
+    static COMMUNICATION_CONTROL: CommunicationControl =
+        CommunicationControl::new(APPLICATION_EXTENDED_SESSION_MASK);
+    static CONFIGURATION: DiagnosisConfiguration<5, 16> = DiagnosisConfiguration::new(
         LOGICAL_ADDRESS,
         0x00DF,
-        SELFDIAG,
         4095,
+        SELFDIAG,
         true,
         false,
         true,
@@ -806,7 +758,7 @@ mod tests {
             &SESSION_CONTROL,
             &COMMUNICATION_CONTROL,
         ] {
-            let _ = DISPATCHER.add_abstract_diag_job(job);
+            let _ = JOB_ROOT.base().add_abstract_diag_job(job);
         }
         ROUTER.take_responses();
         REQUEST_LISTENER.0.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).clear();
