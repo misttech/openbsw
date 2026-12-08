@@ -1,9 +1,11 @@
 // Copyright 2026 Mist Tecnologia LTDA. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-//! The simple router, ported from `routing/TransportRouterSimple.h` and `.cpp` as the
-//! Zephyr demo builds it: a request from the CAN bus goes to the diagnostic layer, and the
-//! answer from there goes back to the bus it came from.
+//! The simple router, ported from `routing/TransportRouterSimple.h` and `.cpp`: a request
+//! from the CAN bus (or, where the application has one, the Ethernet bus) goes to the
+//! diagnostic layer, and the answer from there goes back to the bus it came from. Addresses
+//! travel in their 2-byte form inside the router and are converted at buses that use the
+//! 1-byte form, as the application's `TransportConfiguration` says.
 
 use core::cell::Cell;
 use core::marker::PhantomData;
@@ -36,11 +38,20 @@ pub struct RouterConfig {
     pub selfdiag_bus_id: u8,
     /// The CAN bus (`busid::CAN_0`).
     pub can_bus_id: u8,
-    /// The functional target address, compared with the low byte of a target id
-    /// (`FUNCTIONAL_ALL_ISO14229`).
-    pub functional_address: u8,
+    /// The Ethernet bus (`busid::ETH_0`), for an application built with
+    /// `PLATFORM_SUPPORT_ETHERNET`.
+    pub eth_bus_id: Option<u8>,
+    /// The functional target address (`FUNCTIONAL_ALL_ISO14229`).
+    pub functional_address: u16,
     /// The largest functional request (`MAX_FUNCTIONAL_MESSAGE_PAYLOAD_SIZE`).
     pub max_functional_payload: u16,
+    /// Whether a bus uses 1-byte diagnostic addresses
+    /// (`TransportConfiguration::is1ByteDiagAddressBus`).
+    pub is_1byte_diag_address_bus: fn(u8) -> bool,
+    /// `TransportConfiguration::convert1ByteAddressTo2Byte`.
+    pub convert_1byte_address_to_2byte: fn(u16) -> u16,
+    /// `TransportConfiguration::convert2ByteAddressTo1Byte`.
+    pub convert_2byte_address_to_1byte: fn(u16) -> u16,
 }
 
 /// Three large and eight small message buffers, and the layers they travel between.
@@ -155,6 +166,14 @@ impl<L: Lock + 'static> TransportRouterSimple<L> {
         dest_bus_id: u8,
         notification: Option<&'static dyn TransportMessageProcessedListener>,
     ) -> LayerErrorCode {
+        if (self.config.is_1byte_diag_address_bus)(dest_bus_id) {
+            message.set_source_address((self.config.convert_2byte_address_to_1byte)(
+                message.source_id(),
+            ));
+            message.set_target_address((self.config.convert_2byte_address_to_1byte)(
+                message.target_id(),
+            ));
+        }
         let mut current = self.layers.get();
         while let Some(layer) = current {
             if layer.bus_id() == dest_bus_id {
@@ -169,7 +188,7 @@ impl<L: Lock + 'static> TransportRouterSimple<L> {
 impl<L: Lock + 'static> TransportMessageProvider for TransportRouterSimple<L> {
     fn get_transport_message(
         &self,
-        _src_bus_id: u8,
+        src_bus_id: u8,
         source_address: u16,
         target_address: u16,
         size: u16,
@@ -177,13 +196,18 @@ impl<L: Lock + 'static> TransportMessageProvider for TransportRouterSimple<L> {
     ) -> Result<&'static TransportMessage, ProviderErrorCode> {
         log_debug!(
             TPROUTER,
-            b"TransportRouterSimple::getTransportMessage : sourceId 0x%x, targetId 0x%x",
+            b"TransportRouterSimple::getTransportMessage : sourceAddress 0x%x, targetId 0x%x",
             source_address,
             target_address
         );
         let _lock = L::lock();
         let this = self.this;
-        if (target_address as u8) == self.config.functional_address
+        let target_id_2byte = if (self.config.is_1byte_diag_address_bus)(src_bus_id) {
+            (self.config.convert_1byte_address_to_2byte)(target_address)
+        } else {
+            target_address
+        };
+        if target_id_2byte == self.config.functional_address
             && size <= self.config.max_functional_payload
         {
             for (index, locked) in self.functional_locked.iter().enumerate() {
@@ -231,7 +255,17 @@ impl<L: Lock + 'static> TransportMessageListener for TransportRouterSimple<L> {
         message: &'static TransportMessage,
         notification: Option<&'static dyn TransportMessageProcessedListener>,
     ) -> ReceiveResult {
-        let result = if source_bus_id == self.config.can_bus_id {
+        if (self.config.is_1byte_diag_address_bus)(source_bus_id) {
+            message.set_source_address((self.config.convert_1byte_address_to_2byte)(
+                message.source_id(),
+            ));
+            message.set_target_address((self.config.convert_1byte_address_to_2byte)(
+                message.target_id(),
+            ));
+        }
+        let result = if source_bus_id == self.config.can_bus_id
+            || Some(source_bus_id) == self.config.eth_bus_id
+        {
             self.bus_id_to_reply.set(source_bus_id);
             self.forward_message_to_transport_layer(
                 message,
@@ -253,9 +287,9 @@ impl<L: Lock + 'static> TransportMessageListener for TransportRouterSimple<L> {
     }
 }
 
-// Adapted from transportRouterSimple/test/src/TransportRouterSimpleTest.cpp to the
-// routing the Zephyr demo builds (CAN to the diagnostic layer and back, no address
-// conversion).
+// Ported from transportRouterSimple/test/src/TransportRouterSimpleTest.cpp, with the unit
+// test application's `TransportConfiguration`, plus the CAN round trip and the buffer
+// bookkeeping.
 #[cfg(test)]
 mod tests {
     extern crate std;
@@ -266,14 +300,49 @@ mod tests {
 
     use super::*;
     use crate::layer::tests::TestLayer;
+    use crate::logical_address::{LogicalAddress, LogicalAddressConverter};
 
     const SELFDIAG: u8 = 1;
     const CAN_0: u8 = 2;
+    const ETH_0: u8 = 3;
+    const ETH_1: u8 = 4;
+
+    const fn entry(address_2byte: u16, address_1byte: u16) -> LogicalAddress {
+        LogicalAddress { address_2byte, address_1byte }
+    }
+
+    static ETHERNET: [LogicalAddress; 3] =
+        [entry(0x0ECD, 0x00F0), entry(0x0E12, 0x00F1), entry(0x0EFF, 0x00F2)];
+    static CAN: [LogicalAddress; 2] = [entry(0x0E10, 0x00F3), entry(0x0E01, 0x00F4)];
+    static CONVERTER: LogicalAddressConverter = LogicalAddressConverter::new(&[&ETHERNET, &CAN]);
+
+    fn is_1byte_diag_address_bus(bus_id: u8) -> bool {
+        bus_id != ETH_0 && bus_id != ETH_1
+    }
+
+    fn convert_2byte_address_to_1byte(address: u16) -> u16 {
+        if address & 0xFF00 != 0x0E00 {
+            return address;
+        }
+        CONVERTER.convert_2byte_address_to_1byte(address)
+    }
+
+    fn convert_1byte_address_to_2byte(address: u16) -> u16 {
+        if address & 0xFFF0 != 0x00F0 {
+            return address;
+        }
+        CONVERTER.convert_1byte_address_to_2byte(address)
+    }
+
     const CONFIG: RouterConfig = RouterConfig {
         selfdiag_bus_id: SELFDIAG,
         can_bus_id: CAN_0,
+        eth_bus_id: Some(ETH_0),
         functional_address: 0xDF,
         max_functional_payload: 6,
+        is_1byte_diag_address_bus,
+        convert_1byte_address_to_2byte,
+        convert_2byte_address_to_1byte,
     };
 
     static ROUTER: TransportRouterSimple<NoLock> = TransportRouterSimple::new(&ROUTER, CONFIG);
@@ -292,6 +361,30 @@ mod tests {
             locked.set(false);
         }
         (guard, can, selfdiag)
+    }
+
+    #[test]
+    fn request_from_eth_response_from_selfdiag_round_trip() {
+        let (_serial, _can, selfdiag) = setup();
+        let eth = TestLayer::new(ETH_0);
+        ROUTER.add_transport_layer(eth);
+        // Inbound: a 2-byte tester address is converted for the 1-byte SELFDIAG bus, the
+        // ECU address has no mapping.
+        let request = ROUTER.get_transport_message(ETH_0, 0x0ECD, 0x0006, 64, &[]).unwrap();
+        request.set_source_address(0x0ECD);
+        request.set_target_address(0x0006);
+        assert_eq!(ROUTER.message_received(ETH_0, request, None), ReceiveResult::NoError);
+        assert_eq!(selfdiag.sent.borrow().as_slice(), [(0x00F0, 0x0006)]);
+        // Outbound: the ECU answers with 1-byte addresses, which become 2-byte ones and stay
+        // so on the Ethernet bus.
+        let response = ROUTER.get_transport_message(SELFDIAG, 0x0006, 0x00F0, 64, &[]).unwrap();
+        response.set_source_address(0x0006);
+        response.set_target_address(0x00F0);
+        assert_eq!(ROUTER.message_received(SELFDIAG, response, None), ReceiveResult::NoError);
+        assert_eq!(eth.sent.borrow().as_slice(), [(0x0006, 0x0ECD)]);
+        ROUTER.release_transport_message(request);
+        ROUTER.release_transport_message(response);
+        ROUTER.remove_transport_layer(eth);
     }
 
     #[test]

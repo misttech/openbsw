@@ -18,8 +18,8 @@
 //!
 //! Messages are `'static` objects (the router's) whose bytes live in cells, so the layer
 //! that fills one and the application that reads it share it as the C++ does through a
-//! pointer. The router is the version the Zephyr demo is built with: no 1-byte to 2-byte
-//! address conversion, which the demo's `TransportConfiguration` does not define.
+//! pointer. The router converts between 1-byte and 2-byte addresses with the functions of
+//! the application's `TransportConfiguration`, handed to it in its [`RouterConfig`].
 
 #![no_std]
 #![deny(unsafe_op_in_unsafe_fn)]
