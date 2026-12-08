@@ -129,7 +129,7 @@ impl<const N: usize> DefaultLoggerCommand<N> {
     }
 
     /// The `logger` command, to register with a console.
-    pub fn root(&self) -> &ParentCommand {
+    pub const fn root(&self) -> &ParentCommand {
         &self.root
     }
 }

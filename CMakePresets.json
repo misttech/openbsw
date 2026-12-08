@@ -108,6 +108,15 @@
             }
         },
         {
+            "name": "nucleo-g474re-freertos-rust-gcc",
+            "displayName": "NUCLEO-G474RE FreeRTOS configuration with the Rust reference application (GCC)",
+            "description": "Configure for NUCLEO-G474RE platform with FreeRTOS using ARM GCC toolchain, adding app.referenceAppRust, the reference application built from the crates of rust/",
+            "inherits": "nucleo-g474re-freertos-gcc",
+            "cacheVariables": {
+                "BUILD_RUST_REFERENCE_APP": "ON"
+            }
+        },
+        {
             "name": "nucleo-g474re-threadx-gcc",
             "generator": "Ninja Multi-Config",
             "displayName": "NUCLEO-G474RE ThreadX configuration (GCC)",
@@ -353,6 +362,12 @@
             "displayName": "NUCLEO-G474RE FreeRTOS build (GCC)",
             "description": "Build reference application for NUCLEO-G474RE platform with FreeRTOS and GCC",
             "configurePreset": "nucleo-g474re-freertos-gcc"
+        },
+        {
+            "name": "nucleo-g474re-freertos-rust-gcc",
+            "displayName": "NUCLEO-G474RE FreeRTOS build with the Rust reference application (GCC)",
+            "description": "Build the reference application for NUCLEO-G474RE platform with FreeRTOS and GCC, in C++ and in Rust",
+            "configurePreset": "nucleo-g474re-freertos-rust-gcc"
         },
         {
             "name": "nucleo-g474re-threadx-gcc",
