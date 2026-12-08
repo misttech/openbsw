@@ -1,11 +1,12 @@
 # Copyright 2026 Mist Tecnologia LTDA. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-# The Rust port of Eclipse OpenBSW's libraries: one crate per upstream library under
-# libs/bsw, host-testable, with no external dependencies. See README.md and PORTING.md.
+# The Rust port of Eclipse OpenBSW: one crate per upstream library under libs/bsw, and
+# the reference application's UDS modules; host-testable, with no external dependencies.
+# See README.md and PORTING.md.
 [workspace]
 resolver = "3"
-members = ["util", "timer", "async", "lifecycle", "logger", "cpp2can", "runtime", "console", "transport", "docan", "uds", "uds-configuration", "uds-demo-services"]
+members = ["util", "timer", "async", "lifecycle", "logger", "cpp2can", "runtime", "console", "transport", "docan", "uds", "uds-configuration", "uds-demo-services", "uds-system"]
 
 [workspace.package]
 version = "0.1.0"
@@ -27,6 +28,7 @@ openbsw-docan = { path = "docan" }
 openbsw-uds = { path = "uds" }
 openbsw-uds-configuration = { path = "uds-configuration" }
 openbsw-uds-demo-services = { path = "uds-demo-services" }
+openbsw-uds-system = { path = "uds-system" }
 
 # The firmware builds optimized, as the C++ build does (-O2); keep debug info for the
 # ELF and panic = "abort" since there is no unwinder on the target.
