@@ -18,7 +18,7 @@
 //!   queue, and the [`DiagDispatcher`], the transport layer the router hands diagnostic
 //!   requests to.
 //! - [`services`] and [`jobs`]: the services and jobs the reference application
-//!   constructs.
+//!   constructs, and [`routine_control_option_parser`].
 //! - [`uds_config`]: the application constants the library reads.
 //! - [`UDS`]: the logger component.
 //!
@@ -46,6 +46,7 @@ pub mod jobs;
 pub mod lifecycle;
 pub mod persistence;
 pub mod response;
+pub mod routine_control_option_parser;
 pub mod services;
 pub mod session;
 
