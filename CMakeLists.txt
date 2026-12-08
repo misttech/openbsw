@@ -78,6 +78,18 @@ option(BUILD_RUST "Build Rust components" OFF)
 
 option(BUILD_RUST_REFERENCE_APP
        "Build app.referenceAppRust, the reference application in Rust" OFF)
+#[[
+    Forkpoint: report assertions to the deterministic virtual MCU through its
+    hostcall window, which exists only there. The assertion macros compile to
+    nothing unless FPT_ENABLE is defined, so the header is always on the include
+    path and an image built without this option carries none of it (see
+    third_party/forkpoint-sdk/README.md).
+]]
+option(BUILD_FORKPOINT "Report assertions to Forkpoint's virtual MCU" OFF)
+include_directories(third_party/forkpoint-sdk/c/include)
+if (BUILD_FORKPOINT)
+    add_compile_definitions(FPT_ENABLE FPT_HOSTCALL_BASE=0xA0002000u)
+endif ()
 
 add_compile_options(
     #[[
