@@ -104,6 +104,34 @@ impl<L: Lock + 'static> DoCanTransportLayer<L> {
         config: &'static DoCanTransportLayerConfig<RX, TX>,
         logger: &'static LoggerComponent,
     ) -> Self {
+        Self::with_parameters(
+            this,
+            bus_id,
+            context,
+            address_converter,
+            transceiver,
+            tick_generator,
+            config,
+            config.parameters,
+            logger,
+        )
+    }
+
+    /// As [`new`](Self::new), for a layer built in the same `static` as its `config`: a
+    /// constant cannot read the config it is still building, so the config's `parameters`
+    /// are named once more.
+    #[expect(clippy::too_many_arguments, reason = "the C++ constructor's parameters")]
+    pub const fn with_parameters<const RX: usize, const TX: usize>(
+        this: &'static Self,
+        bus_id: u8,
+        context: ContextType,
+        address_converter: &'static dyn AddressConverter,
+        transceiver: &'static dyn PhysicalTransceiver,
+        tick_generator: &'static dyn TickGenerator,
+        config: &'static DoCanTransportLayerConfig<RX, TX>,
+        parameters: &'static DoCanParameters,
+        logger: &'static LoggerComponent,
+    ) -> Self {
         Self {
             bus_id,
             helper: ProvidingListenerHelper::new(bus_id),
@@ -117,7 +145,7 @@ impl<L: Lock + 'static> DoCanTransportLayer<L> {
                 transceiver,
                 &config.receiver_pool,
                 address_converter,
-                config.parameters,
+                parameters,
                 logger,
             ),
             transmitter: DoCanTransmitter::new(
@@ -128,7 +156,7 @@ impl<L: Lock + 'static> DoCanTransportLayer<L> {
                 tick_generator,
                 &config.transmitter_pool,
                 address_converter,
-                config.parameters,
+                parameters,
                 logger,
             ),
             process_shutdown: ProcessShutdown { owner: this, node: QueueNode::new() },
