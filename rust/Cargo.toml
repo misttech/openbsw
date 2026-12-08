@@ -20,6 +20,7 @@ members = [
     "freertos-ffi",
     "async-freertos",
     "bsp-stm32",
+    "safe-monitor",
 ]
 
 [workspace.package]
@@ -43,6 +44,7 @@ openbsw-uds = { path = "uds" }
 openbsw-freertos-ffi = { path = "freertos-ffi" }
 openbsw-async-freertos = { path = "async-freertos" }
 openbsw-bsp-stm32 = { path = "bsp-stm32" }
+openbsw-safe-monitor = { path = "safe-monitor" }
 
 # The firmware builds optimized, as the C++ build does (-O2); keep debug info for the
 # ELF and panic = "abort" since there is no unwinder on the target.

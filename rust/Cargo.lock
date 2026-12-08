@@ -87,6 +87,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "openbsw-safe-monitor"
+version = "0.1.0"
+
+[[package]]
 name = "openbsw-timer"
 version = "0.1.0"
 

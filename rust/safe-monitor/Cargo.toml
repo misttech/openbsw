@@ -1,0 +1,15 @@
+# Copyright 2026 Mist Tecnologia LTDA. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+[package]
+name = "openbsw-safe-monitor"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Port of OpenBSW libs/safety/safeMonitor: the sequence, trigger and value monitors"
+
+[lib]
+name = "openbsw_safe_monitor"
+
+[dependencies]
