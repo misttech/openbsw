@@ -38,6 +38,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "openbsw-docan-configuration"
+version = "0.1.0"
+dependencies = [
+ "openbsw-async",
+ "openbsw-cpp2can",
+ "openbsw-docan",
+ "openbsw-lifecycle",
+ "openbsw-timer",
+ "openbsw-transport",
+ "openbsw-util",
+]
+
+[[package]]
 name = "openbsw-lifecycle"
 version = "0.1.0"
 dependencies = [
