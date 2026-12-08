@@ -1,0 +1,8 @@
+# Copyright 2026 Mist Tecnologia LTDA. All rights reserved.
+
+# The crate is a member of this repository's Rust workspace, so `cargo fmt` reaches it.
+# These are the stable settings of Forkpoint's own rustfmt.toml, which keep its sources
+# as they are vendored.
+edition = "2024"
+use_small_heuristics = "Max"
+newline_style = "Unix"
