@@ -22,6 +22,7 @@ openbsw-bsp-stm32.workspace = true
 openbsw-console.workspace = true
 openbsw-cpp2can.workspace = true
 openbsw-docan.workspace = true
+openbsw-docan-configuration.workspace = true
 openbsw-lifecycle.workspace = true
 openbsw-logger.workspace = true
 openbsw-runtime.workspace = true
@@ -29,6 +30,7 @@ openbsw-safe-monitor.workspace = true
 openbsw-timer.workspace = true
 openbsw-transport.workspace = true
 openbsw-uds.workspace = true
+openbsw-uds-system.workspace = true
 openbsw-util.workspace = true
 openbsw-freertos-ffi.workspace = true
 
