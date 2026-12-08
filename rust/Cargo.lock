@@ -21,6 +21,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "openbsw-bsp-stm32"
+version = "0.1.0"
+dependencies = [
+ "openbsw-async",
+ "openbsw-async-freertos",
+ "openbsw-cpp2can",
+ "openbsw-freertos-ffi",
+ "openbsw-util",
+]
+
+[[package]]
 name = "openbsw-console"
 version = "0.1.0"
 dependencies = [

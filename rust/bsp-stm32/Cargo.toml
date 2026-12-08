@@ -1,0 +1,23 @@
+# Copyright 2026 Mist Tecnologia LTDA. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+[package]
+name = "openbsw-bsp-stm32"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "What the reference application needs of the STM32 platform: console, system time, watchdog, reset, and the FDCAN transceiver"
+
+[lib]
+name = "openbsw_bsp_stm32"
+
+[dependencies]
+openbsw-async.workspace = true
+openbsw-async-freertos.workspace = true
+openbsw-cpp2can.workspace = true
+openbsw-util.workspace = true
+openbsw-freertos-ffi.workspace = true
+
+[dev-dependencies]
+openbsw-async = { workspace = true, features = ["mock"] }

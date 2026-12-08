@@ -190,6 +190,11 @@ pub fn system_ticks_32bit() -> u32 {
     imp::system_ticks_32bit()
 }
 
+/// `systemTicksToTimeUs`.
+pub fn system_ticks_to_time_us(ticks: u64) -> u64 {
+    imp::system_ticks_to_time_us(ticks)
+}
+
 /// `softwareSystemReset`.
 pub fn software_system_reset() -> ! {
     imp::software_system_reset()
