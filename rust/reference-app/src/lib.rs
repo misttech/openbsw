@@ -13,13 +13,11 @@
 //!
 //! The lifecycle manager brings the systems up one run level at a time on their async
 //! contexts, which are FreeRTOS tasks: runtime and safety at level 1, CAN at 2, transport
-//! at 4, sysadmin at 8 and the demo at 9. The idle task drains the log onto the console
+//! at 4, DoCAN at 5, UDS at 7, sysadmin at 8 and the demo at 9. The idle task drains the log onto the console
 //! and reads the console input.
 //!
-//! Levels 5 and 7 are where the C++ application adds its DoCAN and UDS systems. They are
-//! not part of this crate yet: [`add_docan_components`] and [`add_uds_components`] are
-//! the places that add them, and [`TRANSPORT_SYSTEM`], [`CAN_SYSTEM`] and
-//! [`CAN_TRANSCEIVER_0`] are what they are constructed with.
+//! The DoCAN system (level 5) and the UDS system (level 7) come from the
+//! `docan-configuration` and `uds-system` crates.
 
 #![no_std]
 #![deny(unsafe_op_in_unsafe_fn)]
@@ -46,7 +44,10 @@ use openbsw_bsp_stm32::system_timer::system_time_us32;
 use openbsw_bsp_stm32::{FdCanTransceiver, Stm32Stdio, software_system_reset};
 use openbsw_console::AsyncCommandWrapper;
 use openbsw_cpp2can::CanTransceiver;
+use openbsw_docan_configuration::DoCanSystem;
 use openbsw_lifecycle::{LIFECYCLE, LifecycleListener, LifecycleManager, ListenerNode, Transition};
+use openbsw_uds::TransportConfiguration;
+use openbsw_uds_system::UdsSystem;
 use openbsw_util::command::CommandContext;
 use openbsw_util::log_info;
 use openbsw_util::stream::Stdio;
@@ -59,7 +60,7 @@ use config::{
     TASK_DEMO, TASK_ETHERNET, TASK_IDLE, TASK_SAFETY, TASK_SYSADMIN, TASK_TIMER, TASK_UDS, busid,
 };
 use console::ASYNC_CONSOLE;
-use logger::LOGGER_COMMAND;
+use logger::{GLOBAL, LOGGER_COMMAND};
 use runtime_monitor::RUNTIME_MONITOR;
 use safety::safe_supervisor::SAFE_SUPERVISOR;
 use systems::can::CanSystem;
@@ -136,15 +137,32 @@ static LIFECYCLE_CONTROL_WRAPPER: AsyncCommandWrapper = AsyncCommandWrapper::new
 static LOGGER_WRAPPER: AsyncCommandWrapper =
     AsyncCommandWrapper::new(&LOGGER_WRAPPER, &ASYNC_CONSOLE, LOGGER_COMMAND.root(), TASK_IDLE);
 
-/// The transceiver of the CAN bus (the platform CAN system's `_transceiver0`), which a
-/// DoCAN system sends and receives through.
+/// The transceiver of the CAN bus (the platform CAN system's `_transceiver0`).
 pub static CAN_TRANSCEIVER_0: FdCanTransceiver =
     FdCanTransceiver::new(&CAN_TRANSCEIVER_0, TASK_CAN, busid::CAN_0);
 /// The platform's CAN system (`platform::canSystem`, `systems::getCanSystem()`).
 pub static CAN_SYSTEM: CanSystem = CanSystem::new(TASK_CAN, &CAN_TRANSCEIVER_0);
-/// The transport system (`transportSystem`), which the transport layers of the DoCAN and
-/// UDS systems are added to.
+/// The transport system (`transportSystem`).
 pub static TRANSPORT_SYSTEM: TransportSystem = TransportSystem::new(&TRANSPORT_SYSTEM, TASK_UDS);
+/// The DoCAN system (`doCanSystem`).
+static DOCAN_SYSTEM: DoCanSystem<LockType> = DoCanSystem::new(
+    &DOCAN_SYSTEM,
+    &TRANSPORT_SYSTEM,
+    &CAN_TRANSCEIVER_0,
+    TASK_CAN,
+    busid::CAN_0,
+    &system_time_us32,
+);
+/// The UDS system (`udsSystem`).
+static UDS_SYSTEM: UdsSystem<LockType> = UdsSystem::new(
+    &UDS_SYSTEM,
+    &TRANSPORT_SYSTEM,
+    TASK_UDS,
+    LOGICAL_ADDRESS,
+    busid::SELFDIAG,
+    TransportConfiguration::REFERENCE_APP,
+    &GLOBAL,
+);
 
 /// `ICanSystem::getCanTransceiver` of the CAN system.
 fn can_transceiver(bus_id: u8) -> Option<&'static dyn CanTransceiver> {
@@ -251,33 +269,6 @@ fn platform_lifecycle_add(lifecycle_manager: &'static AppLifecycleManager, level
     }
 }
 
-/// Run level 5: where the C++ adds its DoCAN system, constructed with the transport
-/// system, the CAN system and `TASK_CAN`:
-///
-/// ```text
-/// lifecycleManager.addComponent(
-///     "docan", doCanSystem.create(*transportSystem, ::systems::getCanSystem(), TASK_CAN), 5U);
-/// ```
-///
-/// A port of `DoCanSystem` is added here with [`TRANSPORT_SYSTEM`], [`CAN_SYSTEM`] (or
-/// [`CAN_TRANSCEIVER_0`]) and [`config::TASK_CAN`]. Until then the level stays empty.
-fn add_docan_components(_lifecycle_manager: &'static AppLifecycleManager) {}
-
-/// Run level 7: where the C++ adds its UDS system, constructed with the lifecycle
-/// manager, the transport system, `TASK_UDS` and the ECU's logical address:
-///
-/// ```text
-/// lifecycleManager.addComponent(
-///     "uds", udsSystem.create(lifecycleManager, *transportSystem, TASK_UDS, LOGICAL_ADDRESS), 7U);
-/// ```
-///
-/// A port of `UdsSystem` is added here with [`LIFECYCLE_MANAGER`], [`TRANSPORT_SYSTEM`],
-/// [`config::TASK_UDS`] and [`config::LOGICAL_ADDRESS`]. Until then the level stays
-/// empty.
-fn add_uds_components(_lifecycle_manager: &'static AppLifecycleManager) {
-    let _ = LOGICAL_ADDRESS;
-}
-
 /// Add the systems to the lifecycle and start it: the port of `startApp`, which the
 /// adapter calls once the async functions can safely be called.
 fn start_app() {
@@ -302,10 +293,10 @@ fn start_app() {
     LIFECYCLE_MANAGER.add_component(b"transport", &TRANSPORT_SYSTEM, 4);
 
     // runlevel 5
-    add_docan_components(&LIFECYCLE_MANAGER);
+    LIFECYCLE_MANAGER.add_component(b"docan", &DOCAN_SYSTEM, 5);
 
     // runlevel 7
-    add_uds_components(&LIFECYCLE_MANAGER);
+    LIFECYCLE_MANAGER.add_component(b"uds", &UDS_SYSTEM, 7);
 
     // runlevel 8
     ASYNC_CONSOLE.add_command(&LIFECYCLE_CONTROL_WRAPPER);
