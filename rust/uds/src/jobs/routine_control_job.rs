@@ -109,6 +109,12 @@ impl RoutineControlJob {
         }
     }
 
+    /// This job with stopRoutine and requestRoutineResults let through without a
+    /// startRoutine before: `disableSequenceCheck` called by a routine's constructor.
+    pub const fn without_sequence_check(self) -> Self {
+        Self { sequence_check_enabled: Cell::new(false), ..self }
+    }
+
     /// The base.
     pub fn base(&self) -> &JobBase {
         &self.base
