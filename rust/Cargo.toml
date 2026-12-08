@@ -18,6 +18,7 @@ members = [
     "docan",
     "uds",
     "freertos-ffi",
+    "async-freertos",
 ]
 
 [workspace.package]
@@ -39,6 +40,7 @@ openbsw-transport = { path = "transport" }
 openbsw-docan = { path = "docan" }
 openbsw-uds = { path = "uds" }
 openbsw-freertos-ffi = { path = "freertos-ffi" }
+openbsw-async-freertos = { path = "async-freertos" }
 
 # The firmware builds optimized, as the C++ build does (-O2); keep debug info for the
 # ELF and panic = "abort" since there is no unwinder on the target.

@@ -11,6 +11,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "openbsw-async-freertos"
+version = "0.1.0"
+dependencies = [
+ "openbsw-async",
+ "openbsw-freertos-ffi",
+ "openbsw-timer",
+ "openbsw-util",
+]
+
+[[package]]
 name = "openbsw-console"
 version = "0.1.0"
 dependencies = [
