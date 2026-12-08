@@ -308,6 +308,8 @@ impl ReceiveProtocolHandler {
 pub struct MessageReceiver {
     handler: ReceiveProtocolHandler,
     used: Cell<bool>,
+    /// The receiver that took this slot, by its address (see [`ReceiverPool`]).
+    owner: Cell<usize>,
     connection: Cell<Option<Connection>>,
     message: Cell<Option<&'static TransportMessage>>,
     first_frame_data: [Cell<u8>; MAX_FIRST_FRAME_DATA_SIZE],
@@ -330,6 +332,7 @@ impl MessageReceiver {
         Self {
             handler: ReceiveProtocolHandler::new(0),
             used: Cell::new(false),
+            owner: Cell::new(0),
             connection: Cell::new(None),
             message: Cell::new(None),
             first_frame_data: [const { Cell::new(0) }; MAX_FIRST_FRAME_DATA_SIZE],
@@ -552,15 +555,21 @@ impl Default for MessageReceiver {
     }
 }
 
-/// The receivers a layer can hold at once: the port of the message receiver pool and the
-/// list over it, as `N` slots and their order.
+/// The receptions the layers over one config can hold at once: the port of the message
+/// receiver pool and of the lists over it, as `N` slots and their order.
+///
+/// Several layers may share one pool, as the layers built over one
+/// `DoCanTransportLayerConfig` do. In C++ each `DoCanReceiver` keeps an intrusive list of
+/// the message receivers it took from the pool; here every slot remembers its owner (the
+/// address of that `DoCanReceiver`), and a list is the owner's entries of `order`, in
+/// their order.
 pub struct ReceiverPool<const N: usize> {
     slots: [MessageReceiver; N],
     order: [Cell<u8>; N],
     count: Cell<usize>,
 }
 
-// SAFETY: changed under the receiver's lock.
+// SAFETY: changed under the receivers' lock.
 unsafe impl<const N: usize> Sync for ReceiverPool<N> {}
 
 impl<const N: usize> ReceiverPool<N> {
@@ -573,6 +582,24 @@ impl<const N: usize> ReceiverPool<N> {
             count: Cell::new(0),
         }
     }
+
+    fn slot(&self, position: usize) -> &MessageReceiver {
+        &self.slots[usize::from(self.order[position].get())]
+    }
+
+    /// The positions in `order` of `owner`'s entries.
+    fn positions(&self, owner: usize) -> impl Iterator<Item = usize> + '_ {
+        (0..self.count.get()).filter(move |&position| self.slot(position).owner.get() == owner)
+    }
+
+    /// The position in `order` of entry `index` of `owner`'s list.
+    ///
+    /// # Panics
+    ///
+    /// If the list is shorter, as indexing a slice does.
+    fn position(&self, owner: usize, index: usize) -> usize {
+        self.positions(owner).nth(index).expect("an index within the list")
+    }
 }
 
 impl<const N: usize> Default for ReceiverPool<N> {
@@ -581,21 +608,21 @@ impl<const N: usize> Default for ReceiverPool<N> {
     }
 }
 
-/// What the receiver asks of its pool, whatever its size.
-#[expect(clippy::len_without_is_empty, reason = "`is_full` is the question the pool answers")]
+/// What a receiver asks of its pool, whatever its size. An `owner` is the address of the
+/// `DoCanReceiver` whose list is meant.
 pub trait ReceiverSlots: Sync {
     /// Whether no slot is free.
     fn is_full(&self) -> bool;
-    /// Take a free slot and put it at the end of the list.
-    fn allocate(&self) -> Option<&'static MessageReceiver>;
-    /// How many receivers are listed.
-    fn len(&self) -> usize;
-    /// The receiver at `index` of the list.
-    fn at(&self, index: usize) -> &'static MessageReceiver;
-    /// Free the receiver at `index` of the list.
-    fn remove(&self, index: usize);
-    /// Order the list by timer.
-    fn sort(&self);
+    /// Take a free slot for `owner` and put it at the end of its list.
+    fn allocate(&self, owner: usize) -> Option<&'static MessageReceiver>;
+    /// How many receivers `owner` lists.
+    fn len(&self, owner: usize) -> usize;
+    /// The receiver at `index` of `owner`'s list.
+    fn at(&self, owner: usize, index: usize) -> &'static MessageReceiver;
+    /// Free the receiver at `index` of `owner`'s list.
+    fn remove(&self, owner: usize, index: usize);
+    /// Order `owner`'s list by timer.
+    fn sort(&self, owner: usize);
 }
 
 impl<const N: usize> ReceiverSlots for ReceiverPool<N> {
@@ -603,9 +630,10 @@ impl<const N: usize> ReceiverSlots for ReceiverPool<N> {
         self.count.get() == N
     }
 
-    fn allocate(&self) -> Option<&'static MessageReceiver> {
+    fn allocate(&self, owner: usize) -> Option<&'static MessageReceiver> {
         let (index, slot) = self.slots.iter().enumerate().find(|(_, slot)| !slot.is_used())?;
         slot.used.set(true);
+        slot.owner.set(owner);
         let count = self.count.get();
         self.order[count].set(index as u8);
         self.count.set(count + 1);
@@ -613,35 +641,40 @@ impl<const N: usize> ReceiverSlots for ReceiverPool<N> {
         Some(unsafe { &*(slot as *const MessageReceiver) })
     }
 
-    fn len(&self) -> usize {
-        self.count.get()
+    fn len(&self, owner: usize) -> usize {
+        self.positions(owner).count()
     }
 
-    fn at(&self, index: usize) -> &'static MessageReceiver {
-        let slot = &self.slots[usize::from(self.order[index].get())];
+    fn at(&self, owner: usize, index: usize) -> &'static MessageReceiver {
+        let slot = self.slot(self.position(owner, index));
         // SAFETY: as in `allocate`.
         unsafe { &*(slot as *const MessageReceiver) }
     }
 
-    fn remove(&self, index: usize) {
+    fn remove(&self, owner: usize, index: usize) {
+        let position = self.position(owner, index);
         let count = self.count.get();
-        let slot = usize::from(self.order[index].get());
-        self.slots[slot].used.set(false);
-        for position in index..count - 1 {
+        self.slots[usize::from(self.order[position].get())].used.set(false);
+        for position in position..count - 1 {
             self.order[position].set(self.order[position + 1].get());
         }
         self.count.set(count - 1);
     }
 
-    fn sort(&self) {
-        let count = self.count.get();
+    fn sort(&self, owner: usize) {
+        // The owner's entries are sorted among themselves, in the positions they hold.
+        let mut positions = [0usize; N];
+        let mut count = 0;
+        for position in self.positions(owner) {
+            positions[count] = position;
+            count += 1;
+        }
         for i in 1..count {
             let mut j = i;
             while j > 0 {
-                let a = &self.slots[usize::from(self.order[j].get())];
-                let b = &self.slots[usize::from(self.order[j - 1].get())];
-                if a.sorts_before(b) {
-                    Cell::swap(&self.order[j], &self.order[j - 1]);
+                let (a, b) = (positions[j], positions[j - 1]);
+                if self.slot(a).sorts_before(self.slot(b)) {
+                    Cell::swap(&self.order[a], &self.order[b]);
                     j -= 1;
                 } else {
                     break;
@@ -697,6 +730,11 @@ impl<L: Lock + 'static> Drop for RemoveGuard<'_, L> {
 }
 
 impl<L: Lock + 'static> DoCanReceiver<L> {
+    /// What names this receiver's list in the pool it shares: its address.
+    fn owner(&self) -> usize {
+        core::ptr::from_ref(self).addr()
+    }
+
     /// A receiver on `bus_id`, running on `context`, given its own `'static` address.
     #[expect(clippy::too_many_arguments, reason = "the C++ constructor's parameters")]
     pub const fn new(
@@ -733,8 +771,8 @@ impl<L: Lock + 'static> DoCanReceiver<L> {
     /// Finish every reception the application does not hold.
     pub fn shutdown(&self) {
         let _guard = self.remove_guard();
-        for index in 0..self.pool.len() {
-            let receiver = self.pool.at(index);
+        for index in 0..self.pool.len(self.owner()) {
+            let receiver = self.pool.at(self.owner(), index);
             let _lock = L::lock();
             self.handle_transitions(receiver, receiver.handler().shutdown(), b"shutdown");
         }
@@ -773,7 +811,7 @@ impl<L: Lock + 'static> DoCanReceiver<L> {
                     let blocked = self.handle_pending_message_receivers(
                         data_link_address_pair.reception_address(),
                     );
-                    let Some(receiver) = self.pool.allocate() else {
+                    let Some(receiver) = self.pool.allocate(self.owner()) else {
                         return;
                     };
                     receiver.start(
@@ -870,8 +908,8 @@ impl<L: Lock + 'static> DoCanReceiver<L> {
     pub fn cyclic_task(&self, now_us: u32) {
         {
             let _guard = self.remove_guard();
-            for index in 0..self.pool.len() {
-                let receiver = self.pool.at(index);
+            for index in 0..self.pool.len(self.owner()) {
+                let receiver = self.pool.at(self.owner(), index);
                 if !receiver.update_timer(now_us) {
                     break;
                 }
@@ -881,15 +919,15 @@ impl<L: Lock + 'static> DoCanReceiver<L> {
         }
         if self.timers_updated.get() {
             let _lock = L::lock();
-            self.pool.sort();
+            self.pool.sort(self.owner());
             self.timers_updated.set(false);
         }
     }
 
     fn process_message_receivers(&self) {
         let _guard = self.remove_guard();
-        for index in 0..self.pool.len() {
-            let receiver = self.pool.at(index);
+        for index in 0..self.pool.len(self.owner()) {
+            let receiver = self.pool.at(self.owner(), index);
             let _lock = L::lock();
             if receiver.handler().is_allocating() {
                 self.handle_transitions(
@@ -1093,8 +1131,8 @@ impl<L: Lock + 'static> DoCanReceiver<L> {
         if let Some(message) = receiver.release() {
             self.message_providing_listener.release_transport_message(message);
         }
-        for index in 0..self.pool.len() {
-            let other = self.pool.at(index);
+        for index in 0..self.pool.len(self.owner()) {
+            let other = self.pool.at(self.owner(), index);
             if other.is_blocked() && other.reception_address() == reception_address {
                 other.set_blocked(false);
                 break;
@@ -1122,8 +1160,8 @@ impl<L: Lock + 'static> DoCanReceiver<L> {
 
     fn handle_pending_message_receivers(&self, reception_address: Address) -> bool {
         let mut blocked = false;
-        for index in 0..self.pool.len() {
-            let receiver = self.pool.at(index);
+        for index in 0..self.pool.len(self.owner()) {
+            let receiver = self.pool.at(self.owner(), index);
             if receiver.reception_address() == reception_address {
                 if receiver.handler().frame_count() > 1 {
                     let mut buffer = [0u8; FORMAT_BUFFER_SIZE];
@@ -1153,8 +1191,8 @@ impl<L: Lock + 'static> DoCanReceiver<L> {
         &self,
         reception_address: Address,
     ) -> Option<&'static MessageReceiver> {
-        (0..self.pool.len())
-            .map(|index| self.pool.at(index))
+        (0..self.pool.len(self.owner()))
+            .map(|index| self.pool.at(self.owner(), index))
             .find(|receiver| receiver.reception_address() == reception_address)
     }
 
@@ -1175,9 +1213,9 @@ impl<L: Lock + 'static> DoCanReceiver<L> {
         self.remove_lock_count.set(self.remove_lock_count.get() - 1);
         if self.remove_lock_count.get() == 0 && self.released_receiver_count.get() > 0 {
             let mut index = 0;
-            while self.released_receiver_count.get() > 0 && index < self.pool.len() {
-                if self.pool.at(index).handler().state() == ReceiveState::Done {
-                    self.pool.remove(index);
+            while self.released_receiver_count.get() > 0 && index < self.pool.len(self.owner()) {
+                if self.pool.at(self.owner(), index).handler().state() == ReceiveState::Done {
+                    self.pool.remove(self.owner(), index);
                     self.released_receiver_count.set(self.released_receiver_count.get() - 1);
                 } else {
                     index += 1;
@@ -1414,24 +1452,59 @@ mod tests {
 
     #[test]
     fn pool_orders_by_timer() {
+        const OWNER: usize = 1;
         static POOL: ReceiverPool<3> = ReceiverPool::new();
         assert!(!POOL.is_full());
-        let a = POOL.allocate().unwrap();
-        let b = POOL.allocate().unwrap();
-        let c = POOL.allocate().unwrap();
+        let a = POOL.allocate(OWNER).unwrap();
+        let b = POOL.allocate(OWNER).unwrap();
+        let c = POOL.allocate(OWNER).unwrap();
         assert!(POOL.is_full());
-        assert!(POOL.allocate().is_none());
+        assert!(POOL.allocate(OWNER).is_none());
         b.set_timer(10);
         c.set_timer(5);
-        POOL.sort();
-        assert!(core::ptr::eq(POOL.at(0), c));
-        assert!(core::ptr::eq(POOL.at(1), b));
-        assert!(core::ptr::eq(POOL.at(2), a));
-        POOL.remove(1);
-        assert_eq!(POOL.len(), 2);
-        assert!(core::ptr::eq(POOL.at(1), a));
+        POOL.sort(OWNER);
+        assert!(core::ptr::eq(POOL.at(OWNER, 0), c));
+        assert!(core::ptr::eq(POOL.at(OWNER, 1), b));
+        assert!(core::ptr::eq(POOL.at(OWNER, 2), a));
+        POOL.remove(OWNER, 1);
+        assert_eq!(POOL.len(OWNER), 2);
+        assert!(core::ptr::eq(POOL.at(OWNER, 1), a));
         assert!(!b.is_used());
-        let d = POOL.allocate().unwrap();
+        let d = POOL.allocate(OWNER).unwrap();
         assert!(core::ptr::eq(d, b));
+    }
+
+    /// Receivers sharing a pool each see the list of what they allocated, as each C++
+    /// receiver has its own list over the shared pool.
+    #[test]
+    fn pool_keeps_a_list_per_owner() {
+        const FIRST: usize = 1;
+        const SECOND: usize = 2;
+        static POOL: ReceiverPool<4> = ReceiverPool::new();
+        let a = POOL.allocate(FIRST).unwrap();
+        let x = POOL.allocate(SECOND).unwrap();
+        let b = POOL.allocate(FIRST).unwrap();
+        let y = POOL.allocate(SECOND).unwrap();
+        assert!(POOL.is_full());
+        assert_eq!((POOL.len(FIRST), POOL.len(SECOND)), (2, 2));
+        assert!(core::ptr::eq(POOL.at(FIRST, 1), b));
+        assert!(core::ptr::eq(POOL.at(SECOND, 0), x));
+        // Sorting one list leaves the other as it is.
+        b.set_timer(5);
+        y.set_timer(1);
+        POOL.sort(FIRST);
+        assert!(core::ptr::eq(POOL.at(FIRST, 0), b));
+        assert!(core::ptr::eq(POOL.at(FIRST, 1), a));
+        assert!(core::ptr::eq(POOL.at(SECOND, 0), x));
+        assert!(core::ptr::eq(POOL.at(SECOND, 1), y));
+        // Removing from one list frees the slot for anyone.
+        POOL.remove(SECOND, 0);
+        assert_eq!((POOL.len(FIRST), POOL.len(SECOND)), (2, 1));
+        assert!(core::ptr::eq(POOL.at(SECOND, 0), y));
+        assert!(!x.is_used());
+        let c = POOL.allocate(FIRST).unwrap();
+        assert!(core::ptr::eq(c, x));
+        assert_eq!(POOL.len(FIRST), 3);
+        assert!(core::ptr::eq(POOL.at(FIRST, 2), c));
     }
 }
