@@ -9,7 +9,9 @@ and the Rust crate's calls compile out, so production builds are unchanged.
   and `sdk/rust/forkpoint`, at the revision `9320f7d` (SDK last changed in `7f07dfd`).
 - License: Mist Tecnologia LTDA, as the files' headers say.
 - Local changes: `rust/forkpoint/Cargo.toml` names this repository's Rust workspace
-  (`rust/`) instead of Forkpoint's. The sources are unchanged.
+  (`rust/`) instead of Forkpoint's, and `rust/forkpoint/rustfmt.toml` carries Forkpoint's
+  formatter settings, so that `cargo fmt` in that workspace leaves the sources as they
+  are. The sources are unchanged.
 
 To refresh it, copy the two headers and the crate's `src/` and `Cargo.toml` from one
 Forkpoint revision, keep the local change, and update the revision above.
