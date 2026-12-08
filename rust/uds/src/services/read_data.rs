@@ -59,7 +59,7 @@ mod tests {
     use super::*;
     use crate::job::set_default_diag_session_manager;
     use crate::job::tests::{SESSION_MANAGER, cells, message, new_connection, serial};
-    use crate::session::APPLICATION_DEFAULT_SESSION;
+    use crate::session::mock::APPLICATION_DEFAULT_SESSION;
 
     #[test]
     fn default_return_code_and_verify() {

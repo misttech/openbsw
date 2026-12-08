@@ -174,11 +174,6 @@ impl CommunicationControl {
         }
     }
 
-    /// The service with the C++ default mask, the extended session alone.
-    pub const fn with_default_mask() -> Self {
-        Self::new(DiagSessionMask::APPLICATION_EXTENDED_SESSION_MASK)
-    }
-
     /// Add `listener` (`addCommunicationStateListener`).
     pub fn add_communication_state_listener(
         &self,

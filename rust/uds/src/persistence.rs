@@ -5,7 +5,7 @@
 
 use crate::services::session_control::DiagnosticSessionControl;
 
-/// Reads and writes the persisted session; the demo's implementation does nothing.
+/// Reads and writes the persisted session; the reference application's implementation does nothing.
 pub trait SessionPersistence: Sync {
     /// Read the session and call `session_control.session_read` with it.
     fn read_session(&self, session_control: &'static DiagnosticSessionControl);

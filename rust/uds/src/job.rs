@@ -327,6 +327,7 @@ impl JobBase {
             }
             job.base().next_job.set(None);
             job.base().first_child.set(None);
+            log_debug!(UDS, b"Add diag job successfully 0x%X", job.base().request_id());
             return JobErrorCode::JobAdded;
         }
         if job.base().is_family(self.implemented_request()) {
@@ -351,6 +352,7 @@ impl JobBase {
         if self.first_child.get().is_some_and(|child| core::ptr::eq(child.base(), job.base())) {
             // We remove our first child.
             self.first_child.set(job.base().next_job());
+            log_debug!(UDS, b"Remove diag job successfully 0x%X", job.base().request_id());
             return;
         }
         if let Some(child) = self.first_child.get() {
@@ -780,10 +782,11 @@ pub(crate) mod tests {
     use std::vec::Vec;
 
     use super::*;
-    use crate::session::{
-        APPLICATION_DEFAULT_SESSION, APPLICATION_EXTENDED_SESSION, DiagSession,
-        DiagSessionChangedListener,
+    use crate::session::mock::{
+        APPLICATION_DEFAULT_SESSION, APPLICATION_DEFAULT_SESSION_MASK,
+        APPLICATION_EXTENDED_SESSION, APPLICATION_EXTENDED_SESSION_MASK,
     };
+    use crate::session::{DiagSession, DiagSessionChangedListener};
 
     pub(crate) static SERIAL: Mutex<()> = Mutex::new(());
 
@@ -1294,10 +1297,9 @@ pub(crate) mod tests {
         let _guard = serial();
         set_default_diag_session_manager(Some(&SESSION_MANAGER));
         SESSION_MANAGER.reset(&APPLICATION_DEFAULT_SESSION);
-        let service = Service::new(0x01, DiagSessionMask::APPLICATION_DEFAULT_SESSION_MASK);
+        let service = Service::new(0x01, APPLICATION_DEFAULT_SESSION_MASK);
         assert_eq!(service.base().request_id(), 0x01);
-        let fixed =
-            Service::with_lengths(0x01, 3, 3, DiagSessionMask::APPLICATION_DEFAULT_SESSION_MASK);
+        let fixed = Service::with_lengths(0x01, 3, 3, APPLICATION_DEFAULT_SESSION_MASK);
         assert_eq!(fixed.base().request_id(), 0x01);
         assert_eq!(service.verify(cells(&[0x01, 0x02, 0x03])), DiagReturnCode::Ok);
         assert_eq!(service.verify(cells(&[0x02, 0x02, 0x03])), DiagReturnCode::NotResponsible);
@@ -1322,8 +1324,7 @@ pub(crate) mod tests {
         assert_eq!(fixed.base().request_id(), 0x3100);
         assert_eq!(subfunction.verify(cells(&[])), DiagReturnCode::IsoInvalidFormat);
         assert_eq!(subfunction.verify(cells(&[0x02, 0x01])), DiagReturnCode::NotResponsible);
-        let extended_only =
-            Subfunction::new(&[0x22, 0x00], DiagSessionMask::APPLICATION_EXTENDED_SESSION_MASK);
+        let extended_only = Subfunction::new(&[0x22, 0x00], APPLICATION_EXTENDED_SESSION_MASK);
         assert_eq!(
             extended_only.verify(cells(&[0x00, 0x01])),
             DiagReturnCode::IsoSubfunctionNotSupportedInActiveSession
