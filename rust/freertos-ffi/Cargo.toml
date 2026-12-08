@@ -1,0 +1,15 @@
+# Copyright 2026 Mist Tecnologia LTDA. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+[package]
+name = "openbsw-freertos-ffi"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Hand-written FFI to the FreeRTOS kernel and the STM32 BSP through the reference application's shim, with host stubs"
+
+[lib]
+name = "freertos_ffi"
+
+[dependencies]
