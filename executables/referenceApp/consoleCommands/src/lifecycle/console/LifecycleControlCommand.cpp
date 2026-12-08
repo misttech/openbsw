@@ -15,6 +15,8 @@
 
 #include <etl/error_handler.h>
 
+#include <forkpoint/hostcall.h>
+
 namespace
 {
 enum Id
@@ -48,6 +50,7 @@ LifecycleControlCommand::LifecycleControlCommand(ILifecycleManager& lifecycleMan
 
 void LifecycleControlCommand::executeCommand(::util::command::CommandContext& context, uint8_t idx)
 {
+    FPT_REACHABLE("console: the lc command runs");
     switch (idx)
     {
         case ID_REBOOT:

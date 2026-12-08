@@ -15,6 +15,8 @@
 #include <watchdog/Watchdog.h>
 #endif
 
+#include <forkpoint/hostcall.h>
+
 ::safety::SafetyManager safetyManager;
 
 namespace
@@ -44,6 +46,7 @@ void SafetySystem::init()
 
 void SafetySystem::run()
 {
+    FPT_REACHABLE("lifecycle: the safety system runs");
     ::async::scheduleAtFixedRate(
         _context, *this, _timeout, SYSTEM_CYCLE_TIME, ::async::TimeUnit::MILLISECONDS);
 
@@ -62,6 +65,10 @@ void SafetySystem::shutdown()
 
 void SafetySystem::execute() { cyclic(); }
 
-void SafetySystem::cyclic() { safetyManager.cyclic(); }
+void SafetySystem::cyclic()
+{
+    FPT_REACHABLE("safety: the supervisor checks a cycle");
+    safetyManager.cyclic();
+}
 
 } // namespace systems

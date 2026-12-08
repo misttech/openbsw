@@ -18,6 +18,8 @@
 #include "uds/session/IDiagSessionManager.h"
 #include "uds/session/ProgrammingSession.h"
 
+#include <forkpoint/hostcall.h>
+
 namespace uds
 {
 using ::util::logger::Logger;
@@ -44,6 +46,7 @@ DiagReturnCode::Type TesterPresent::process(
         PositiveResponse& response = connection.releaseRequestGetResponse();
         (void)response.appendUint8(TESTER_PRESENT_ANSWER);
         (void)connection.sendPositiveResponseInternal(response.getLength(), *this);
+        FPT_REACHABLE("uds: tester present is answered");
         return DiagReturnCode::OK;
     }
 

@@ -10,6 +10,8 @@
 
 #include "systems/RuntimeSystem.h"
 
+#include <forkpoint/hostcall.h>
+
 namespace
 {
 constexpr uint32_t SYSTEM_CYCLE_TIME = 1000;
@@ -37,6 +39,7 @@ void RuntimeSystem::init()
 
 void RuntimeSystem::run()
 {
+    FPT_REACHABLE("lifecycle: the runtime system runs");
     ::async::scheduleAtFixedRate(
         _context, *this, _timeout, SYSTEM_CYCLE_TIME, ::async::TimeUnit::MILLISECONDS);
 

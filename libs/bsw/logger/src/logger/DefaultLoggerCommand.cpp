@@ -12,6 +12,8 @@
 
 #include <util/format/SharedStringWriter.h>
 
+#include <forkpoint/hostcall.h>
+
 // SharedStringWriter::printf uses a printf-style vararg interface by design.
 // NOLINTBEGIN(cppcoreguidelines-pro-type-vararg)
 namespace logger
@@ -30,6 +32,7 @@ DefaultLoggerCommand::DefaultLoggerCommand(IComponentConfig& componentConfig)
 
 void DefaultLoggerCommand::levelCommand(::util::command::CommandContext& context)
 {
+    FPT_REACHABLE("console: the logger command runs");
     if (context.hasToken())
     {
         ::util::string::ConstString const id = context.scanIdentifierToken();

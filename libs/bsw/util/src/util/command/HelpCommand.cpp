@@ -15,6 +15,8 @@
 #include <etl/algorithm.h>
 #include <etl/string_view.h>
 
+#include <forkpoint/hostcall.h>
+
 namespace util
 {
 namespace command
@@ -54,6 +56,7 @@ HelpCommand::HelpCommand(
 
 void HelpCommand::help(CommandContext& context) const
 {
+    FPT_REACHABLE("console: the help command runs");
     ICommand* cmd  = &_command;
     bool showFirst = false;
 

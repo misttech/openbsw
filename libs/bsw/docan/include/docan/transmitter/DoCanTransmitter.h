@@ -33,6 +33,8 @@
 #include <etl/limits.h>
 #include <etl/span.h>
 
+#include <forkpoint/hostcall.h>
+
 namespace docan
 {
 /**
@@ -318,6 +320,10 @@ template<class DataLinkLayer>
         frameCount,
         consecutiveFrameDataSize);
     _messageTransmitters.push_back(messageTransmitter);
+    if (frameCount > 1U)
+    {
+        FPT_REACHABLE("docan: a segmented response is sent");
+    }
 
     ::async::execute(_context, _processMessageTransmitters);
     return ::transport::AbstractTransportLayer::ErrorCode::TP_OK;

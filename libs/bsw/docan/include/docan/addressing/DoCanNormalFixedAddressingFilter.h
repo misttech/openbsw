@@ -22,6 +22,8 @@
 
 #include <cstdint>
 
+#include <forkpoint/hostcall.h>
+
 namespace docan
 {
 /**
@@ -261,6 +263,7 @@ DoCanNormalFixedAddressingFilter<DataLinkLayer>::getReceptionParameters(
               ? DataLinkLayerType::INVALID_ADDRESS
               : AddressingType::pack(
                   AddressingType::PHYSICAL_ADDRESSING_ID_BASE, sourceAddress, targetAddress);
+    FPT_REACHABLE("docan: a normal fixed addressing request is received");
     return _codec;
 }
 

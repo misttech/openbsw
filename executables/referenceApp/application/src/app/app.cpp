@@ -101,6 +101,8 @@ extern ::ethernet::IEthernetDriverSystem& getEthernetSystem();
 
 #include <cstdint>
 
+#include <forkpoint/hostcall.h>
+
 #ifdef PLATFORM_SUPPORT_ROM_CHECK
 ::safety::RomCheck RomCheck;
 #endif
@@ -186,6 +188,10 @@ private:
         if (0 == level)
         {
             _isReadyForReset = true;
+        }
+        if (9U == level)
+        {
+            FPT_REACHABLE("lifecycle: run level 9 is reached");
         }
     }
 

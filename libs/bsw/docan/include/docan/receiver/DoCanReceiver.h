@@ -31,6 +31,8 @@
 #include <etl/limits.h>
 #include <etl/span.h>
 
+#include <forkpoint/hostcall.h>
+
 namespace docan
 {
 /**
@@ -285,6 +287,14 @@ void DoCanReceiver<DataLinkLayer>::firstDataFrameReceived(
                     firstFrameCopy,
                     blocked);
                 _messageReceivers.push_back(*messageReceiver);
+            }
+            if (frameCount > 1U)
+            {
+                FPT_REACHABLE("docan: a segmented request is received");
+            }
+            else
+            {
+                FPT_REACHABLE("docan: a single frame request is received");
             }
             handleTransitions(
                 *messageReceiver, handleTransition(*messageReceiver), "firstDataFrameReceived");

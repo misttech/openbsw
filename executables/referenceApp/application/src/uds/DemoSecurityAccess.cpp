@@ -14,6 +14,8 @@
 #include "uds/connection/IncomingDiagConnection.h"
 #include "uds/session/DiagSession.h"
 
+#include <forkpoint/hostcall.h>
+
 namespace uds
 {
 
@@ -79,6 +81,7 @@ DiagReturnCode::Type DemoSecurityAccess::handleRequestSeed(IncomingDiagConnectio
     {
         uint32_t const seed = nextSeed();
         _seedIssued         = true;
+        FPT_ALWAYS((seed & 1U) != 0U, "uds: a security seed is odd");
         // 4-byte big-endian seed.
         (void)response.appendUint8(static_cast<uint8_t>((seed >> 24U) & 0xFFU));
         (void)response.appendUint8(static_cast<uint8_t>((seed >> 16U) & 0xFFU));
@@ -121,6 +124,7 @@ DiagReturnCode::Type DemoSecurityAccess::handleSendKey(
         PositiveResponse& response = connection.releaseRequestGetResponse();
         (void)response.appendUint8(SF_SEND_KEY); // echo subfunction
         (void)connection.sendPositiveResponseInternal(response.getLength(), *this);
+        FPT_REACHABLE("uds: security access is unlocked");
         return DiagReturnCode::OK;
     }
 
@@ -130,6 +134,7 @@ DiagReturnCode::Type DemoSecurityAccess::handleSendKey(
     if (_failedAttempts >= MAX_FAILED_ATTEMPTS)
     {
         _lockedUntilReset = true;
+        FPT_REACHABLE("uds: security access is locked");
         return DiagReturnCode::ISO_EXCEEDED_NUMS_OF_ATTEMPTS;
     }
 

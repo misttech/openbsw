@@ -10,6 +10,8 @@
 
 #include "systems/SysAdminSystem.h"
 
+#include <forkpoint/hostcall.h>
+
 namespace
 {
 constexpr uint32_t SYSTEM_CYCLE_TIME = 10;
@@ -32,6 +34,7 @@ void SysAdminSystem::init() { transitionDone(); }
 
 void SysAdminSystem::run()
 {
+    FPT_REACHABLE("lifecycle: the sysadmin system runs");
     ::async::scheduleAtFixedRate(
         _context, *this, _timeout, SYSTEM_CYCLE_TIME, ::async::TimeUnit::MILLISECONDS);
 

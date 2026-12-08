@@ -14,6 +14,8 @@
 
 #include <etl/memory.h>
 
+#include <forkpoint/hostcall.h>
+
 namespace uds
 {
 namespace
@@ -59,6 +61,7 @@ DiagReturnCode::Type WriteIdentifierToMemory::process(
         etl::span<uint8_t const>(request, static_cast<size_t>(requestLength)), _memory);
 
     (void)connection.sendPositiveResponse(*this);
+    FPT_REACHABLE("uds: data is written by identifier");
 
     return DiagReturnCode::OK;
 }

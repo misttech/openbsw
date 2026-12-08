@@ -23,6 +23,8 @@
 #include <time/TimestampProvider.h>
 #include <transport/TransportConfiguration.h>
 
+#include <forkpoint/hostcall.h>
+
 namespace
 {
 namespace config                      = ::docan::config;
@@ -270,6 +272,7 @@ void DoCanSystem::init()
  */
 void DoCanSystem::run()
 {
+    FPT_REACHABLE("lifecycle: the docan system runs");
     _transportSystem.addTransportLayer(_multiAddressingTransportLayer);
     _multiAddressingTransportLayer.propagateProvidingListener();
 

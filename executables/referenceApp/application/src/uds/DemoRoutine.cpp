@@ -14,6 +14,8 @@
 #include "uds/connection/IncomingDiagConnection.h"
 #include "uds/session/DiagSession.h"
 
+#include <forkpoint/hostcall.h>
+
 namespace uds
 {
 
@@ -53,6 +55,7 @@ DiagReturnCode::Type DemoRoutine::start(
     (void)response.appendUint8(_implRequest[2]);
     (void)response.appendUint8(_implRequest[3]);
     (void)connection.sendPositiveResponseInternal(response.getLength(), *this);
+    FPT_REACHABLE("uds: a routine is controlled");
     return DiagReturnCode::OK;
 }
 
@@ -66,6 +69,7 @@ DiagReturnCode::Type DemoRoutine::stop(
     (void)response.appendUint8(_implRequest[2]);
     (void)response.appendUint8(_implRequest[3]);
     (void)connection.sendPositiveResponseInternal(response.getLength(), *this);
+    FPT_REACHABLE("uds: a routine is controlled");
     return DiagReturnCode::OK;
 }
 
@@ -79,6 +83,7 @@ DiagReturnCode::Type DemoRoutine::requestResults(
     (void)response.appendUint8(_implRequest[2]);
     (void)response.appendUint8(_implRequest[3]);
     (void)connection.sendPositiveResponseInternal(response.getLength(), *this);
+    FPT_REACHABLE("uds: a routine is controlled");
     return DiagReturnCode::OK;
 }
 

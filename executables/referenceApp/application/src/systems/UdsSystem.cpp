@@ -17,6 +17,8 @@
 #include <transport/ITransportSystem.h>
 #include <transport/TransportConfiguration.h>
 
+#include <forkpoint/hostcall.h>
+
 namespace uds
 {
 uint8_t const responseData22Cf01[]
@@ -125,6 +127,7 @@ void UdsSystem::init()
 
 void UdsSystem::run()
 {
+    FPT_REACHABLE("lifecycle: the uds system runs");
     ::async::scheduleAtFixedRate(_context, *this, _timeout, 10, ::async::TimeUnit::MILLISECONDS);
     transitionDone();
 }
