@@ -23,6 +23,7 @@ members = [
     "safe-monitor",
     "reference-app",
     "docan-configuration",
+    "uds-configuration",
 ]
 
 [workspace.package]
@@ -48,6 +49,7 @@ openbsw-freertos-ffi = { path = "freertos-ffi" }
 openbsw-async-freertos = { path = "async-freertos" }
 openbsw-bsp-stm32 = { path = "bsp-stm32" }
 openbsw-safe-monitor = { path = "safe-monitor" }
+openbsw-uds-configuration = { path = "uds-configuration" }
 
 # The firmware builds optimized, as the C++ build does (-O2); keep debug info for the
 # ELF and panic = "abort" since there is no unwinder on the target.
