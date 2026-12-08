@@ -95,6 +95,10 @@ pub trait Hooks: Sync + Send {
     fn system_ticks_32bit(&self) -> u32 {
         0
     }
+    /// System ticks are converted to microseconds; one tick is one microsecond.
+    fn system_ticks_to_time_us(&self, ticks: u64) -> u64 {
+        ticks
+    }
     /// The watchdog was enabled.
     fn watchdog_enable(&self, _timeout_ms: u32) {}
     /// The watchdog was serviced.
@@ -291,6 +295,10 @@ pub(crate) fn system_time_ns() -> u64 {
 
 pub(crate) fn system_ticks_32bit() -> u32 {
     hooks().system_ticks_32bit()
+}
+
+pub(crate) fn system_ticks_to_time_us(ticks: u64) -> u64 {
+    hooks().system_ticks_to_time_us(ticks)
 }
 
 pub(crate) fn watchdog_enable(timeout_ms: u32) {
