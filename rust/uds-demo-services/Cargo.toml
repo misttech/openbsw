@@ -1,0 +1,16 @@
+# Copyright 2026 Mist Tecnologia LTDA. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+[package]
+name = "openbsw-uds-demo-services"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Port of the reference application's demo UDS services: DTCs, SecurityAccess, routines, the VIN and the potentiometer identifier"
+
+[lib]
+name = "openbsw_uds_demo_services"
+
+[dependencies]
+openbsw-uds.workspace = true

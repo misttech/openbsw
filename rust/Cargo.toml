@@ -5,7 +5,7 @@
 # libs/bsw, host-testable, with no external dependencies. See README.md and PORTING.md.
 [workspace]
 resolver = "3"
-members = ["util", "timer", "async", "lifecycle", "logger", "cpp2can", "runtime", "console", "transport", "docan", "uds", "uds-configuration"]
+members = ["util", "timer", "async", "lifecycle", "logger", "cpp2can", "runtime", "console", "transport", "docan", "uds", "uds-configuration", "uds-demo-services"]
 
 [workspace.package]
 version = "0.1.0"
@@ -26,6 +26,7 @@ openbsw-transport = { path = "transport" }
 openbsw-docan = { path = "docan" }
 openbsw-uds = { path = "uds" }
 openbsw-uds-configuration = { path = "uds-configuration" }
+openbsw-uds-demo-services = { path = "uds-demo-services" }
 
 # The firmware builds optimized, as the C++ build does (-O2); keep debug info for the
 # ELF and panic = "abort" since there is no unwinder on the target.
