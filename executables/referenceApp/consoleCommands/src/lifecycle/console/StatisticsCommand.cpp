@@ -14,6 +14,8 @@
 #include <runtime/StatisticsWriter.h>
 #include <util/format/SharedStringWriter.h>
 
+#include <forkpoint/hostcall.h>
+
 namespace
 {
 void format(
@@ -120,6 +122,7 @@ void StatisticsCommand::cyclic_1000ms()
 
 void StatisticsCommand::executeCommand(::util::command::CommandContext& context, uint8_t idx)
 {
+    FPT_REACHABLE("console: the stats command runs");
     switch (idx)
     {
         case ID_CPU:

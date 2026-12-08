@@ -23,6 +23,8 @@
 
 #include <cstdint>
 
+#include <forkpoint/hostcall.h>
+
 namespace docan
 {
 /**
@@ -267,6 +269,7 @@ DoCanExtendedAddressingFilter<DataLinkLayer, AddressEntry>::getReceptionParamete
         = isFunctionalAddress(targetId)
               ? DataLinkLayerType::INVALID_ADDRESS
               : AddressingType::pack(targetEntry->_canId, sourceEntry->_transportId);
+    FPT_REACHABLE("docan: an extended addressing request is received");
     return _codec;
 }
 
