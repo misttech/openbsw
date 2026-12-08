@@ -7,13 +7,14 @@
 //! and `can/DoCanPhysicalCanTransceiver.h`.
 
 use core::cell::Cell;
+use core::marker::PhantomData;
 
 use openbsw_cpp2can::filter::Filter;
 use openbsw_cpp2can::{
     CanFrame, CanFrameListener, CanFrameSentListener, CanTransceiver, ErrorCode, ListenerNode,
 };
 
-use crate::addressing::{AddressConverter, decode_reception_address, encode_transmission_address};
+use crate::addressing::{AddressConverter, Addressing, NormalAddressing};
 use crate::codec::FrameCodec;
 use crate::common::{
     Address, Connection, DataLinkAddressPair, FlowStatus, FrameIndex, FrameSize, JobHandle,
@@ -126,13 +127,14 @@ pub trait TickGenerator: Sync {
     fn tick_needed(&self);
 }
 
-/// DoCAN over a `cpp2can` transceiver with normal addressing: the port of
-/// `DoCanPhysicalCanTransceiver<DoCanNormalAddressing<>>`.
+/// DoCAN over a `cpp2can` transceiver: the port of `DoCanPhysicalCanTransceiver<Addressing>`,
+/// with `A` the scheme that puts a data link address into a CAN frame (normal addressing
+/// unless named).
 ///
 /// A `'static` object: it registers itself as the CAN frame listener and as the sent
 /// listener of the frames it writes.
-pub struct PhysicalCanTransceiver {
-    this: &'static PhysicalCanTransceiver,
+pub struct PhysicalCanTransceiver<A: Addressing = NormalAddressing> {
+    this: &'static PhysicalCanTransceiver<A>,
     frame: Cell<CanFrame>,
     transceiver: &'static dyn CanTransceiver,
     filter: &'static dyn Filter,
@@ -143,17 +145,18 @@ pub struct PhysicalCanTransceiver {
     send_data_size: Cell<u8>,
     send_pending: Cell<bool>,
     listener_node: ListenerNode,
+    addressing: PhantomData<A>,
 }
 
 // SAFETY: the cells are changed on the CAN context (writes and the sent callback) and the
 // receive path, the same contexts the C++ object is used on.
-unsafe impl Sync for PhysicalCanTransceiver {}
+unsafe impl<A: Addressing> Sync for PhysicalCanTransceiver<A> {}
 
-impl PhysicalCanTransceiver {
+impl<A: Addressing> PhysicalCanTransceiver<A> {
     /// A transceiver over `transceiver`, listening with `filter`, addressing through
     /// `address_converter`; `this` is its own `'static` address.
     pub const fn new(
-        this: &'static PhysicalCanTransceiver,
+        this: &'static PhysicalCanTransceiver<A>,
         transceiver: &'static dyn CanTransceiver,
         filter: &'static dyn Filter,
         address_converter: &'static dyn AddressConverter,
@@ -170,6 +173,7 @@ impl PhysicalCanTransceiver {
             send_data_size: Cell::new(0),
             send_pending: Cell::new(false),
             listener_node: ListenerNode::new(),
+            addressing: PhantomData,
         }
     }
 
@@ -179,7 +183,7 @@ impl PhysicalCanTransceiver {
     }
 }
 
-impl DataFrameTransmitter for PhysicalCanTransceiver {
+impl<A: Addressing> DataFrameTransmitter for PhysicalCanTransceiver<A> {
     fn start_send_data_frames(
         &self,
         codec: &FrameCodec,
@@ -212,7 +216,7 @@ impl DataFrameTransmitter for PhysicalCanTransceiver {
             return SendResult::Invalid;
         };
         self.send_data_size.set(consumed);
-        let can_id = encode_transmission_address(transmission_address, &mut payload[..length]);
+        let can_id = A::encode_transmission_address(transmission_address, &mut payload[..length]);
         frame.set_id(can_id);
         frame.set_payload(&payload[..length]);
         self.frame.set(frame);
@@ -246,7 +250,7 @@ impl DataFrameTransmitter for PhysicalCanTransceiver {
     }
 }
 
-impl FlowControlFrameTransmitter for PhysicalCanTransceiver {
+impl<A: Addressing> FlowControlFrameTransmitter for PhysicalCanTransceiver<A> {
     fn send_flow_control(
         &self,
         codec: &FrameCodec,
@@ -264,7 +268,7 @@ impl FlowControlFrameTransmitter for PhysicalCanTransceiver {
                 encoded_min_separation_time,
             )
             .unwrap_or(0);
-        let can_id = encode_transmission_address(transmission_address, &mut payload[..length]);
+        let can_id = A::encode_transmission_address(transmission_address, &mut payload[..length]);
         let mut frame = CanFrame::new();
         frame.set_id(can_id);
         frame.set_payload(&payload[..length]);
@@ -272,7 +276,7 @@ impl FlowControlFrameTransmitter for PhysicalCanTransceiver {
     }
 }
 
-impl PhysicalTransceiver for PhysicalCanTransceiver {
+impl<A: Addressing> PhysicalTransceiver for PhysicalCanTransceiver<A> {
     fn init(&self, receiver: &'static dyn FrameReceiver) {
         self.frame_receiver.set(Some(receiver));
         self.transceiver.add_can_frame_listener(self.this);
@@ -284,13 +288,13 @@ impl PhysicalTransceiver for PhysicalCanTransceiver {
     }
 }
 
-impl CanFrameListener for PhysicalCanTransceiver {
+impl<A: Addressing> CanFrameListener for PhysicalCanTransceiver<A> {
     fn frame_received(&self, can_frame: &CanFrame) {
         let Some(frame_receiver) = self.frame_receiver.get() else {
             return;
         };
         let payload = can_frame.payload();
-        let reception_address = decode_reception_address(can_frame.id(), payload);
+        let reception_address = A::decode_reception_address(can_frame.id(), payload);
         let Some((codec, transport_address_pair, transmission_address)) =
             self.address_converter.reception_parameters(reception_address)
         else {
@@ -313,7 +317,7 @@ impl CanFrameListener for PhysicalCanTransceiver {
     }
 }
 
-impl CanFrameSentListener for PhysicalCanTransceiver {
+impl<A: Addressing> CanFrameSentListener for PhysicalCanTransceiver<A> {
     fn can_frame_sent(&self, _frame: &CanFrame) {
         if self.send_pending.get() {
             self.send_pending.set(false);

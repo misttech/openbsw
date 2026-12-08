@@ -1,31 +1,62 @@
 // Copyright 2026 Mist Tecnologia LTDA. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-//! Normal addressing, ported from `addressing/DoCanNormalAddressing.h`,
-//! `IDoCanAddressConverter.h` and `DoCanNormalAddressingFilter.h`: the CAN id is the data
-//! link address, and a sorted table maps it to transport addresses and codecs.
+//! The addressing schemes of ISO 15765-2, ported from `addressing/`: how a CAN frame names
+//! who it is for ([`Addressing`]) and how those names map to transport addresses and
+//! codecs ([`AddressConverter`]).
+//!
+//! - Normal addressing (`DoCanNormalAddressing.h`, `DoCanNormalAddressingFilter.h`): the CAN
+//!   id is the data link address, and a sorted table maps it.
+//! - Extended addressing ([`extended`], [`range_extended`]): the first payload byte names
+//!   the target, with a table or a linear range of CAN ids.
+//! - Normal fixed addressing ([`normal_fixed`]): a 29-bit CAN id carries target and source.
+
+pub mod extended;
+pub mod normal_fixed;
+pub mod range_extended;
 
 use core::cell::Cell;
 
 use openbsw_cpp2can::can_id;
 use openbsw_cpp2can::filter::{BitFieldFilter, Filter, Merger};
-use openbsw_util::format::StringWriter;
+use openbsw_util::format::{Arg, StringWriter};
 use openbsw_util::stream::StringBufferOutputStream;
 
 use crate::codec::FrameCodec;
 use crate::common::{Address, DataLinkAddressPair, TransportAddressPair};
 
-/// The data link address a received frame has (`DoCanNormalAddressing::decodeReceptionAddress`).
-pub const fn decode_reception_address(can_id: u32, _payload: &[u8]) -> Address {
-    can_id
+/// How a data link address is carried by a CAN frame: the static interface the C++
+/// `DoCanPhysicalCanTransceiver` expects of its `Addressing` parameter.
+pub trait Addressing: Sync + 'static {
+    /// The data link address a received frame has.
+    fn decode_reception_address(can_id: u32, payload: &[u8]) -> Address;
+    /// Encode `transmission_address` into the already encoded `payload`; returns the CAN
+    /// id to send with.
+    fn encode_transmission_address(transmission_address: Address, payload: &mut [u8]) -> u32;
 }
 
-/// The CAN id to send to `transmission_address` with (`encodeTransmissionAddress`).
-pub const fn encode_transmission_address(
-    transmission_address: Address,
-    _payload: &mut [u8],
-) -> u32 {
-    transmission_address
+/// Normal addressing: the CAN id is the address (`DoCanNormalAddressing`).
+pub struct NormalAddressing;
+
+impl Addressing for NormalAddressing {
+    fn decode_reception_address(can_id: u32, _payload: &[u8]) -> Address {
+        can_id
+    }
+
+    fn encode_transmission_address(transmission_address: Address, _payload: &mut [u8]) -> u32 {
+        transmission_address
+    }
+}
+
+/// `format` printed with `args` into `buffer` for the log; returns what was written (the
+/// C++ string buffer keeps one byte for its terminator).
+fn format_address<'b>(buffer: &'b mut [u8], format: &[u8], args: &[Arg<'_>]) -> &'b [u8] {
+    let length = {
+        let mut stream = StringBufferOutputStream::new(buffer, b"", b"");
+        StringWriter::new(&mut stream).printf(format, args);
+        stream.string().len()
+    };
+    &buffer[..length]
 }
 
 /// Maps between data link and transport addresses: the port of `IDoCanAddressConverter`.
@@ -196,12 +227,7 @@ impl AddressConverter for NormalAddressingFilter {
     }
 
     fn format_data_link_address<'b>(&self, address: Address, buffer: &'b mut [u8]) -> &'b [u8] {
-        let length = {
-            let mut stream = StringBufferOutputStream::new(buffer, b"", b"");
-            StringWriter::new(&mut stream).printf(b"0x%08x", &[address.into()]);
-            stream.string().len()
-        };
-        &buffer[..length]
+        format_address(buffer, b"0x%08x", &[address.into()])
     }
 }
 
@@ -286,9 +312,9 @@ mod tests {
 
     #[test]
     fn normal_addressing() {
-        assert_eq!(decode_reception_address(0x123, &[1, 2]), 0x123);
+        assert_eq!(NormalAddressing::decode_reception_address(0x123, &[1, 2]), 0x123);
         let mut payload = [0u8; 8];
-        assert_eq!(encode_transmission_address(0x456, &mut payload), 0x456);
+        assert_eq!(NormalAddressing::encode_transmission_address(0x456, &mut payload), 0x456);
     }
 
     #[test]

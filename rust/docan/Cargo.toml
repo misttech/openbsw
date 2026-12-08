@@ -7,7 +7,7 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish.workspace = true
-description = "Port of OpenBSW libs/bsw/docan: ISO 15765-2 diagnostics over CAN with normal addressing"
+description = "Port of OpenBSW libs/bsw/docan: ISO 15765-2 diagnostics over CAN with normal, extended, range extended and normal fixed addressing"
 
 [lib]
 name = "openbsw_docan"
