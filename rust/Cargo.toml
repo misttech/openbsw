@@ -5,7 +5,20 @@
 # libs/bsw, host-testable, with no external dependencies. See README.md and PORTING.md.
 [workspace]
 resolver = "3"
-members = ["util", "timer", "async", "lifecycle", "logger", "cpp2can", "runtime", "console", "transport", "docan", "uds"]
+members = [
+    "util",
+    "timer",
+    "async",
+    "lifecycle",
+    "logger",
+    "cpp2can",
+    "runtime",
+    "console",
+    "transport",
+    "docan",
+    "uds",
+    "freertos-ffi",
+]
 
 [workspace.package]
 version = "0.1.0"
@@ -25,6 +38,7 @@ openbsw-console = { path = "console" }
 openbsw-transport = { path = "transport" }
 openbsw-docan = { path = "docan" }
 openbsw-uds = { path = "uds" }
+openbsw-freertos-ffi = { path = "freertos-ffi" }
 
 # The firmware builds optimized, as the C++ build does (-O2); keep debug info for the
 # ELF and panic = "abort" since there is no unwinder on the target.
