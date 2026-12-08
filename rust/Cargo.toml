@@ -22,6 +22,7 @@ members = [
     "bsp-stm32",
     "safe-monitor",
     "reference-app",
+    "docan-configuration",
 ]
 
 [workspace.package]
@@ -41,6 +42,7 @@ openbsw-runtime = { path = "runtime" }
 openbsw-console = { path = "console" }
 openbsw-transport = { path = "transport" }
 openbsw-docan = { path = "docan" }
+openbsw-docan-configuration = { path = "docan-configuration" }
 openbsw-uds = { path = "uds" }
 openbsw-freertos-ffi = { path = "freertos-ffi" }
 openbsw-async-freertos = { path = "async-freertos" }
