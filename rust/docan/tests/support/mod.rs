@@ -8,6 +8,7 @@
 #![allow(dead_code, reason = "each test file uses its own part of the support")]
 
 use std::cell::Cell;
+use std::collections::VecDeque;
 use std::sync::Mutex;
 
 use openbsw_cpp2can::filter::Filter;
@@ -37,7 +38,7 @@ pub type Sent = (u32, Vec<u8>);
 pub struct FakeCanTransceiver {
     base: AbstractCanTransceiver<NoLock>,
     written: Mutex<Vec<Sent>>,
-    pending: Mutex<Option<(CanFrame, &'static dyn CanFrameSentListener)>>,
+    pending: Mutex<VecDeque<(CanFrame, &'static dyn CanFrameSentListener)>>,
 }
 
 impl FakeCanTransceiver {
@@ -45,7 +46,7 @@ impl FakeCanTransceiver {
         Self {
             base: AbstractCanTransceiver::new(bus_id, &zero_us),
             written: Mutex::new(Vec::new()),
-            pending: Mutex::new(None),
+            pending: Mutex::new(VecDeque::new()),
         }
     }
 
@@ -53,7 +54,7 @@ impl FakeCanTransceiver {
     pub fn reset(&self) {
         self.base.set_state(State::Open);
         locked(&self.written).clear();
-        *locked(&self.pending) = None;
+        locked(&self.pending).clear();
     }
 
     /// A frame arrives from the bus: every listener whose filter takes its id hears it.
@@ -61,17 +62,18 @@ impl FakeCanTransceiver {
         self.base.notify_listeners(&CanFrame::from_payload(id, payload));
     }
 
-    /// Confirm the frame written with a listener, and those written while confirming.
+    /// Confirm the frames written with a listener, oldest first, and those written while
+    /// confirming.
     pub fn flush(&self) {
         loop {
-            let Some((frame, listener)) = locked(&self.pending).take() else { return };
+            let Some((frame, listener)) = locked(&self.pending).pop_front() else { return };
             listener.can_frame_sent(&frame);
         }
     }
 
     /// Whether a written frame waits for its confirmation.
     pub fn has_pending(&self) -> bool {
-        locked(&self.pending).is_some()
+        !locked(&self.pending).is_empty()
     }
 
     /// The frames written since the last call.
@@ -123,7 +125,7 @@ impl CanTransceiver for FakeCanTransceiver {
         listener: &'static dyn CanFrameSentListener,
     ) -> ErrorCode {
         self.record(frame);
-        *locked(&self.pending) = Some((*frame, listener));
+        locked(&self.pending).push_back((*frame, listener));
         ErrorCode::Ok
     }
     fn add_can_frame_listener(&self, listener: &'static dyn CanFrameListener) {
