@@ -84,5 +84,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "openbsw-uds-configuration"
+version = "0.1.0"
+dependencies = [
+ "openbsw-uds",
+]
+
+[[package]]
 name = "openbsw-util"
 version = "0.1.0"
