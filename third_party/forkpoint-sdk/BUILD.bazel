@@ -1,0 +1,12 @@
+# Copyright 2026 Mist Tecnologia LTDA. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+# The assertion macros, which compile to nothing unless FPT_ENABLE is defined.
+cc_library(
+    name = "forkpoint_sdk",
+    hdrs = glob(["c/include/**/*.h"]),
+    strip_include_prefix = "c/include",
+    visibility = ["//visibility:public"],
+)
