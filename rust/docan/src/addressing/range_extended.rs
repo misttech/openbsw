@@ -174,6 +174,7 @@ impl AddressConverter for RangeExtendedAddressingFilter {
         } else {
             ExtendedAddressing::pack(target_can_id, source_id as u8)
         };
+        forkpoint::assert_reachable!("docan: a range extended addressing request is received");
         self.codec.get().map(|codec| (codec, pair, transmission_address))
     }
 

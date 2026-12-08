@@ -12,4 +12,9 @@ description = "Port of OpenBSW libs/bsw/util: printf formatting, streams, consol
 [lib]
 name = "openbsw_util"
 
+[features]
+# Report assertions to Forkpoint's virtual MCU (the CMake option BUILD_FORKPOINT).
+forkpoint = ["forkpoint/enabled"]
+
 [dependencies]
+forkpoint.workspace = true

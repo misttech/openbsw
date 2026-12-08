@@ -196,6 +196,9 @@ impl LifecycleListener for LifecycleMonitor {
         if level == 0 {
             self.is_ready_for_reset.store(true, Ordering::Relaxed);
         }
+        if level == 9 {
+            forkpoint::assert_reachable!("lifecycle: run level 9 is reached");
+        }
     }
 
     fn node(&self) -> &ListenerNode {

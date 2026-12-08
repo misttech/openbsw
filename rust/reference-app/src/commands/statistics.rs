@@ -99,6 +99,7 @@ impl StatisticsCommand {
     }
 
     fn execute_command(&self, context: &mut CommandContext<'_, '_>, idx: u8) {
+        forkpoint::assert_reachable!("console: the stats command runs");
         match idx {
             ID_CPU => self.print_cpu(context),
             ID_STACK => Self::print_stack(context),

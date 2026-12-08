@@ -78,6 +78,7 @@ option(BUILD_RUST "Build Rust components" OFF)
 
 option(BUILD_RUST_REFERENCE_APP
        "Build app.referenceAppRust, the reference application in Rust" OFF)
+
 #[[
     Forkpoint: report assertions to the deterministic virtual MCU through its
     hostcall window, which exists only there. The assertion macros compile to

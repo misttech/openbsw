@@ -826,6 +826,11 @@ impl<L: Lock + 'static> DoCanReceiver<L> {
                     );
                     receiver
                 };
+                if frame_count > 1 {
+                    forkpoint::assert_reachable!("docan: a segmented request is received");
+                } else {
+                    forkpoint::assert_reachable!("docan: a single frame request is received");
+                }
                 self.handle_transitions(
                     receiver,
                     ReceiveResult::new(true),

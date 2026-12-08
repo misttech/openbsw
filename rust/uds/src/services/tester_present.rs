@@ -56,6 +56,7 @@ impl DiagJob for TesterPresent {
             let response = connection.release_request_get_response();
             let _ = response.append_u8(Self::TESTER_PRESENT_ANSWER);
             let _ = connection.send_positive_response_internal(response.length() as u16, self);
+            forkpoint::assert_reachable!("uds: tester present is answered");
             DiagReturnCode::Ok
         } else {
             DiagReturnCode::IsoSubfunctionNotSupported

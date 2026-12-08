@@ -218,6 +218,7 @@ impl AddressConverter for ExtendedAddressingFilter {
         } else {
             ExtendedAddressing::pack(target_entry.can_id, source_entry.transport_id as u8)
         };
+        forkpoint::assert_reachable!("docan: an extended addressing request is received");
         self.codec.get().map(|codec| (codec, pair, transmission_address))
     }
 

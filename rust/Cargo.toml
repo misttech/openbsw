@@ -27,6 +27,7 @@ members = [
     "uds-configuration",
     "uds-demo-services",
     "uds-system",
+    "../third_party/forkpoint-sdk/rust/forkpoint",
 ]
 
 [workspace.package]
@@ -36,6 +37,7 @@ license = "Apache-2.0"
 publish = false
 
 [workspace.dependencies]
+forkpoint = { path = "../third_party/forkpoint-sdk/rust/forkpoint" }
 openbsw-util = { path = "util" }
 openbsw-timer = { path = "timer" }
 openbsw-async = { path = "async" }

@@ -39,6 +39,7 @@ impl LifecycleComponent for SysAdminSystem {
     }
 
     fn run(&'static self) {
+        forkpoint::assert_reachable!("lifecycle: the sysadmin system runs");
         openbsw_async::schedule_at_fixed_rate(
             self.context,
             self,

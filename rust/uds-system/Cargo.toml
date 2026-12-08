@@ -13,12 +13,15 @@ description = "Port of the reference application's UdsSystem: the diagnostic dis
 name = "openbsw_uds_system"
 
 [features]
+# Report assertions to Forkpoint's virtual MCU (the CMake option BUILD_FORKPOINT).
+forkpoint = ["forkpoint/enabled", "openbsw-uds/forkpoint", "openbsw-uds-demo-services/forkpoint"]
 default = ["demo-services"]
 # PLATFORM_SUPPORT_UDS_DEMO_SERVICES: ECUReset, SecurityAccess, the DTC services, the
 # identification DIDs and three routines, and requests accepted from any source.
 demo-services = []
 
 [dependencies]
+forkpoint.workspace = true
 openbsw-async.workspace = true
 openbsw-lifecycle.workspace = true
 openbsw-timer.workspace = true

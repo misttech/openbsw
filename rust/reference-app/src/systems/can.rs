@@ -135,6 +135,7 @@ impl LifecycleComponent for CanSystem {
     }
 
     fn run(&'static self) {
+        forkpoint::assert_reachable!("lifecycle: the can system runs");
         self.can_rx_runnable.enabled.store(true, Ordering::Relaxed);
 
         // FdCanDevice::init() configures the accept-all filter (no HW filtering).

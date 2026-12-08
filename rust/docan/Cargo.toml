@@ -12,7 +12,12 @@ description = "Port of OpenBSW libs/bsw/docan: ISO 15765-2 diagnostics over CAN 
 [lib]
 name = "openbsw_docan"
 
+[features]
+# Report assertions to Forkpoint's virtual MCU (the CMake option BUILD_FORKPOINT).
+forkpoint = ["forkpoint/enabled"]
+
 [dependencies]
+forkpoint.workspace = true
 openbsw-async.workspace = true
 openbsw-cpp2can.workspace = true
 openbsw-timer.workspace = true
