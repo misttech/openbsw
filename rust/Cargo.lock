@@ -79,6 +79,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "openbsw-reference-app"
+version = "0.1.0"
+dependencies = [
+ "openbsw-async",
+ "openbsw-async-freertos",
+ "openbsw-bsp-stm32",
+ "openbsw-console",
+ "openbsw-cpp2can",
+ "openbsw-docan",
+ "openbsw-freertos-ffi",
+ "openbsw-lifecycle",
+ "openbsw-logger",
+ "openbsw-runtime",
+ "openbsw-safe-monitor",
+ "openbsw-timer",
+ "openbsw-transport",
+ "openbsw-uds",
+ "openbsw-util",
+]
+
+[[package]]
 name = "openbsw-runtime"
 version = "0.1.0"
 dependencies = [

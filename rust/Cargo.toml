@@ -21,6 +21,7 @@ members = [
     "async-freertos",
     "bsp-stm32",
     "safe-monitor",
+    "reference-app",
 ]
 
 [workspace.package]

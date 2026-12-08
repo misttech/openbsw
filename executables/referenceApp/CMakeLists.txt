@@ -28,3 +28,9 @@ add_subdirectory(udsConfiguration)
 add_subdirectory(transportConfiguration)
 add_subdirectory(lwipConfiguration)
 add_subdirectory(safety)
+
+# The reference application in Rust, from the crates of rust/.
+if (BUILD_RUST_REFERENCE_APP)
+    add_subdirectory(${CMAKE_SOURCE_DIR}/rust/reference-app
+                     ${CMAKE_BINARY_DIR}/rust/reference-app)
+endif ()
