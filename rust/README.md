@@ -83,5 +83,10 @@ toolchain the C++ build uses. Rust reaches the kernel and the drivers only throu
 `reference-app/src/freertos_shim.cpp`, which owns the task stacks and the FDCAN device
 and forwards plain-scalar calls; `freertos-ffi` declares both sides.
 
+With `-DBUILD_FORKPOINT=ON` the crates are built with their `forkpoint` feature and
+report the same assertions as the C++ image, message for message, through the hostcall
+window of Forkpoint's virtual MCU (`third_party/forkpoint-sdk`); the ELF then carries
+their catalog in `.fpt_catalog`. Without the option the calls compile out.
+
 See `PORTING.md` for how a library is ported and `UNSAFE.md` for the `unsafe` count per
 crate.

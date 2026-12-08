@@ -454,6 +454,7 @@ impl<L: Lock + 'static> LifecycleComponent for UdsSystem<L> {
     }
 
     fn run(&'static self) {
+        forkpoint::assert_reachable!("lifecycle: the uds system runs");
         openbsw_async::schedule_at_fixed_rate(
             self.context,
             self,

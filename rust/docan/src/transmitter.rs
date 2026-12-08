@@ -943,6 +943,9 @@ impl<L: Lock + 'static> DoCanTransmitter<L> {
             frame_count,
             consecutive_frame_data_size,
         );
+        if frame_count > 1 {
+            forkpoint::assert_reachable!("docan: a segmented response is sent");
+        }
         openbsw_async::execute(
             self.context,
             &self.process_message_transmitters.owner.process_message_transmitters,

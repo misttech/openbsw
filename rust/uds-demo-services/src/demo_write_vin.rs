@@ -75,6 +75,7 @@ impl DiagJob for DemoWriteVin {
         }
         let _ = connection.release_request_get_response();
         let _ = connection.send_positive_response(self);
+        forkpoint::assert_reachable!("uds: data is written by identifier");
         DiagReturnCode::Ok
     }
 }

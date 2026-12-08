@@ -26,6 +26,7 @@ impl<const N: usize> LevelCommand<N> {
     /// Print or set levels: no argument lists every component, a component prints its
     /// level, a component and a level sets it, and a level alone sets every component.
     fn level_command(&self, context: &mut CommandContext<'_, '_>) {
+        forkpoint::assert_reachable!("console: the logger command runs");
         let config = self.component_config;
         if context.has_token() {
             let id = context.scan_identifier_token();

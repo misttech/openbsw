@@ -232,6 +232,7 @@ impl AddressConverter for NormalFixedAddressingFilter {
                 target_address,
             )
         };
+        forkpoint::assert_reachable!("docan: a normal fixed addressing request is received");
         self.codec.get().map(|codec| (codec, pair, transmission_address))
     }
 

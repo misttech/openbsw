@@ -55,6 +55,7 @@ impl DemoReadDtcInfo {
         let _ = response.append_u8((count >> 8) as u8);
         let _ = response.append_u8(count as u8);
         let _ = connection.send_positive_response_internal(response.length() as u16, self);
+        forkpoint::assert_reachable!("uds: dtc information is read");
         DiagReturnCode::Ok
     }
 
@@ -74,6 +75,7 @@ impl DemoReadDtcInfo {
             let _ = response.append_u8(byte);
         }
         let _ = connection.send_positive_response_internal(response.length() as u16, self);
+        forkpoint::assert_reachable!("uds: dtc information is read");
         DiagReturnCode::Ok
     }
 

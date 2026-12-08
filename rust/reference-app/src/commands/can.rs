@@ -82,6 +82,7 @@ impl CanCommand {
 
     /// Run subcommand `idx`.
     pub fn execute_command(&self, context: &mut CommandContext<'_, '_>, idx: u8) {
+        forkpoint::assert_reachable!("console: the can command runs");
         match idx {
             CMD_INFO => with_shared_writer(context, |writer| {
                 writer.printf(b"CanBus : %u\n", &[busid::CAN_0.into()]);

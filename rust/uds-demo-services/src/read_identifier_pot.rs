@@ -48,6 +48,7 @@ impl DiagJob for ReadIdentifierPot {
         let response = connection.release_request_get_response();
         let _ = response.append_data(&Self::ADC_VALUE.to_be_bytes());
         let _ = connection.send_positive_response_internal(response.length() as u16, self);
+        forkpoint::assert_reachable!("uds: data is read by identifier");
         DiagReturnCode::Ok
     }
 }

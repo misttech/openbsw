@@ -45,6 +45,7 @@ impl HelpCommand {
     }
 
     fn help(&self, context: &mut CommandContext<'_, '_>) {
+        forkpoint::assert_reachable!("console: the help command runs");
         let mut command: Option<&'static dyn Command> = Some(self.command);
         let mut show_first = false;
         while let Some(current) = command

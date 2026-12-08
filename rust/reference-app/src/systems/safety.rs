@@ -32,6 +32,7 @@ impl SafetySystem {
 
     /// The 10 ms cycle.
     pub fn cyclic(&self) {
+        forkpoint::assert_reachable!("safety: the supervisor checks a cycle");
         SAFETY_MANAGER.cyclic();
     }
 }
@@ -47,6 +48,7 @@ impl LifecycleComponent for SafetySystem {
     }
 
     fn run(&'static self) {
+        forkpoint::assert_reachable!("lifecycle: the safety system runs");
         openbsw_async::schedule_at_fixed_rate(
             self.context,
             self,

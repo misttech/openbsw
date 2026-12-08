@@ -12,5 +12,10 @@ description = "Port of the reference application's demo UDS services: DTCs, Secu
 [lib]
 name = "openbsw_uds_demo_services"
 
+[features]
+# Report assertions to Forkpoint's virtual MCU (the CMake option BUILD_FORKPOINT).
+forkpoint = ["forkpoint/enabled", "openbsw-uds/forkpoint"]
+
 [dependencies]
+forkpoint.workspace = true
 openbsw-uds.workspace = true
