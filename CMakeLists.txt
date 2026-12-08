@@ -76,6 +76,9 @@ option(BUILD_TRACING "Build CTF tracing" OFF)
 
 option(BUILD_RUST "Build Rust components" OFF)
 
+option(BUILD_RUST_REFERENCE_APP
+       "Build app.referenceAppRust, the reference application in Rust" OFF)
+
 add_compile_options(
     #[[
         Supressing stringop-overflow and maybe-uninitialized, as they are often
