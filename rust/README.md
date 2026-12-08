@@ -28,6 +28,7 @@ depends on these crates by relative path: both trees are checked out side by sid
 | `console` | `libs/bsw/asyncConsole`, `stdioConsoleInput` | the `AsyncConsole` command tree with `help`, the sync and async command wrappers, `StdioConsoleInput` with echo, editing and prompt, and the tagged shared `ConsoleOutput` |
 | `transport` | `libs/bsw/transport`, `transportRouterSimple` | `TransportMessage` over cells in a borrowed buffer, the listener, processed-listener and provider traits, the `TransportLayer` trait with its `ProvidingListenerHelper`, the tester address lists, and `TransportRouterSimple` with its three large and eight functional buffers |
 | `docan` | `libs/bsw/docan` | ISO 15765-2 over classic CAN: the frame codec (`FrameCodec` over the `presets`), the four addressing schemes (normal, extended with an address extension byte, range extended, normal fixed with 29-bit ids) with the filters mapping CAN ids to transport addresses (`NormalAddressingFilter`, `ExtendedAddressingFilter`, `RangeExtendedAddressingFilter`, `NormalFixedAddressingFilter`), `PhysicalCanTransceiver` over a `cpp2can` transceiver for one scheme, the receive and transmit state machines with their timeouts and flow control, pools of fixed slots, and `DoCanTransportLayer` with its config and container |
+| `docan-configuration` | `executables/referenceApp/application`: `config/DoCanConfig.h`, `can/DoCanMultiAddressingTransportLayer`, `systems/DoCanSystem` | the referenceApp's four addressing schemes on one CAN bus: the constants and compile-time checks of the configuration, `DoCanMultiAddressingTransportLayer` (the one layer the router sees, sending through the layer of the tester's scheme, with the remapping of the normal fixed functional address 0x33 to 0xDF) and the `DoCanSystem` lifecycle component, built in one `static` over the application's transport system, CAN transceiver, context, lock and clock. The feature `obd-uds-addressing` (default) is `PLATFORM_SUPPORT_OBD_UDS_ADDRESSING` |
 | `uds` | `libs/bsw/uds` | ISO 14229 as the demo uses it: the job tree (`DiagJob`, `JobBase`, the root, `Service`, `Subfunction`, data identifier jobs), `IncomingDiagConnection` with its response-pending timers, `PositiveResponse`, the connection pool and send queue of `DiagnosisConfiguration`, `DiagDispatcher` (the transport layer the router hands diagnostics to) with its `DiagConnectionManager`, the sessions and `DiagnosticSessionControl`, TesterPresent, ReadDataByIdentifier, WriteDataByIdentifier, RoutineControl and CommunicationControl |
 | `safe-monitor` | `libs/safety/safeMonitor` | the `Sequence`, `Trigger` and `Value` monitors with their handler, mutex and context parameters |
 | `freertos-ffi` | — | hand-written declarations of the shim's `cpp_` functions and of the BSP's C functions, each behind a safe wrapper, and host hooks that stand in for the kernel and the board in tests |
@@ -47,6 +48,11 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo fmt --check
 cargo build --workspace --target thumbv7em-none-eabi --release
 ```
+
+`docan-configuration` follows a platform option: `cargo test --workspace` tests it with
+the OBD addressing of the NUCLEO boards, and
+`cargo test -p openbsw-docan-configuration --no-default-features` with the example
+addressing, which is the one upstream's `test/pyTest/docan` scenarios use.
 
 The last line builds the crates for a Cortex-M4 without an FPU, the target Zephyr's
 `nucleo_g474re` board uses; `rustup target add thumbv7em-none-eabi` installs it.
