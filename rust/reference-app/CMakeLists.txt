@@ -8,7 +8,7 @@
 # port and FreeRTOSConfig.h. The shim is the only source of its own.
 #
 # Added by executables/referenceApp/CMakeLists.txt when BUILD_RUST_REFERENCE_APP is on,
-# which the configure preset nucleo-g474re-freertos-rust-gcc sets.
+# which the configure preset nucleo-g474re-freertos-rust sets.
 
 if (NOT BUILD_TARGET_PLATFORM STREQUAL "NUCLEO_G474RE"
     OR NOT BUILD_TARGET_RTOS STREQUAL "FREERTOS")

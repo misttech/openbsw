@@ -39,7 +39,7 @@ depends on these crates by relative path: both trees are checked out side by sid
 | `freertos-ffi` | — | hand-written declarations of the shim's `cpp_` functions and of the BSP's C functions, each behind a safe wrapper, and host hooks that stand in for the kernel and the board in tests |
 | `async-freertos` | `libs/bsw/asyncFreeRtos` | `TaskContext` (the task loop over task notifications, the idle context), `FreeRtosAdapter` with its interrupt scope and stack usage, `TaskInitializer`, the kernel hooks, `Lock` and `ModifiableLock` over PRIMASK |
 | `bsp-stm32` | `platforms/stm32` as the application uses it | the terminal as standard streams, the system timer, the watchdog, the reset, and `FdCanTransceiver` over the platform's `FdCanDevice` |
-| `reference-app` | `executables/referenceApp` for `nucleo-g474re-freertos-gcc` | the application (`app.cpp`, `main.cpp`, the runtime, safety, CAN, transport, sysadmin and demo systems, `CanDemoListener`), the `lc`, `stats`, `can` and `logger` commands, the safety supervisor and manager, the shim `freertos_shim.cpp` and the CMake target `app.referenceAppRust` |
+| `reference-app` | `executables/referenceApp` for `nucleo-g474re-freertos` | the application (`app.cpp`, `main.cpp`, the runtime, safety, CAN, transport, sysadmin and demo systems, `CanDemoListener`), the `lc`, `stats`, `can` and `logger` commands, the safety supervisor and manager, the shim `freertos_shim.cpp` and the CMake target `app.referenceAppRust` |
 
 Strings are byte slices (`&[u8]`): console input is not guaranteed to be UTF-8, and the
 C++ code works on `char const*`.
@@ -68,14 +68,14 @@ platform is built with; `rustup target add` installs them.
 
 `reference-app` is a static library that CMake links with the platform layer, which stays
 C and C++: startup code and linker script, clock, UART, FDCAN and watchdog drivers, the
-FreeRTOS kernel and its port. The configure preset `nucleo-g474re-freertos-rust-gcc`
+FreeRTOS kernel and its port. The configure preset `nucleo-g474re-freertos-rust`
 adds the target `app.referenceAppRust` to the C++ build, with cargo's target directory
 inside the CMake build directory:
 
 ```sh
-cmake --preset nucleo-g474re-freertos-rust-gcc
-cmake --build build/nucleo-g474re-freertos-rust-gcc --config RelWithDebInfo --target app.referenceAppRust
-# build/nucleo-g474re-freertos-rust-gcc/rust/reference-app/RelWithDebInfo/app.referenceAppRust.elf
+cmake --preset nucleo-g474re-freertos-rust
+cmake --build build/nucleo-g474re-freertos-rust --config RelWithDebInfo --target app.referenceAppRust
+# build/nucleo-g474re-freertos-rust/rust/reference-app/RelWithDebInfo/app.referenceAppRust.elf
 ```
 
 It needs the `thumbv7em-none-eabihf` target (the platform builds hard-float) and the
