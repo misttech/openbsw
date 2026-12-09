@@ -1,0 +1,679 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    
+    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap.min.css" integrity="sha384-BVYiiSIFeK1dGmJRAkycuHAHRg32OmUcww7on3RYdg4Va+PmSTsz/K68vbdEjh4u" crossorigin="anonymous">
+    <link rel="stylesheet" href="../../../../../../../../../../../../static/css/style.css" />
+    <script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/js/bootstrap.min.js" integrity="sha384-Tc5IQib027qvyjSMfHjOMaLkfuWVxZxUPnCJA7l2mCWNIpG9mGCD8wGNIcPD7Txa" crossorigin="anonymous"></script>
+
+    <title>Symbol - puncover</title>
+    
+</head>
+<body>
+    <div class="container" id="content">
+        <div class="page-header">
+            <nav class="navbar navbar-default" role="navigation">
+              <div class="container-fluid">
+                <div class="navbar-header">
+                  <a class="navbar-brand" href="../../../../../../../../../../../../index.html">
+                    Puncover
+                  </a>
+                </div>
+              </div>
+            </nav>
+          
+        </div>
+        <div id="inner_content">
+        
+    
+    <ol class="breadcrumb folders">
+        
+        <li><a href="../../../../../../../../../../../../home.html">home</a></li>
+        
+        <li><a href="../../../../../../../../../../../runner.html">runner</a></li>
+        
+        <li><a href="../../../../../../../../../../work.html">work</a></li>
+        
+        <li><a href="../../../../../../../../../openbsw.html">openbsw</a></li>
+        
+        <li><a href="../../../../../../../../openbsw.html">openbsw</a></li>
+        
+        <li><a href="../../../../../../../platforms.html">platforms</a></li>
+        
+        <li><a href="../../../../../../s32k1xx.html">s32k1xx</a></li>
+        
+        <li><a href="../../../../../bsp.html">bsp</a></li>
+        
+        <li><a href="../../../../bspAdc.html">bspAdc</a></li>
+        
+        <li><a href="../../../src.html">src</a></li>
+        
+        <li ><a href="../../tester.html">tester</a>
+            </li>
+
+        
+        <li class="active"><a href="../AnalogTester.cpp.html">AnalogTester.cpp</a>:30
+            </li>
+        
+    </ol>
+
+
+    <table class="table table-condensed">
+        <tbody>
+            <tr>
+                <th>Function</th>
+                <td colspan="5">
+                    <span class="icon-function">bios::AnalogTester::executeCommand(util::command::CommandContext&amp;, unsigned char)</span>
+                </td>
+            </tr>
+
+            <tr>
+                <th rowspan="2"></th>
+                <th>Address</th>
+                <th>Remarks</th>
+                <th>Stack</th>
+                <th>Code</th>
+                <th>Static</th>
+            </tr>
+            <tr>
+                <td>0x0003dce0</td>
+                <td>
+    
+    
+</td>
+                <td>56 (static)</td>
+                <td>440</td>
+                <td></td>
+            </tr>
+
+            <tr>
+                <th>No Callers</th>
+                <td colspan="5">
+                
+                </td>
+            </tr>
+            <tr>
+                <th>
+                    Callees (10,
+                            <span title="sum of used bytes by all callees">
+                            Σ=600
+                            </span>
+                        )
+                    
+                </th>
+                <td colspan="5">
+                
+                    <a href="../../../../../../../libs/bsw/util/src/util/format/SharedStringWriter.cpp/24de4bdafd640327a685592964dac867.html">util::format::SharedStringWriter::SharedStringWriter(util::stream::ISharedOutputStream&amp;) (24)</a>
+                    
+                        ,
+                    
+                
+                    <a href="../../../../../../../libs/bsw/util/src/util/format/StringWriter.cpp/97429f3089d9f361a2822ba86177689e.html">util::format::StringWriter::printf(char const*, ...) (60)</a>
+                    
+                        ,
+                    
+                
+                    <a href="../../../../../../../executables/referenceApp/platforms/s32k148evb/bspConfiguration/src/bsp/adc/AnalogInput.cpp/080a0e371354c39756bdb04083b17b2d.html">bios::AnalogInput::get(unsigned short, unsigned long&amp;) (32)</a>
+                    
+                        ,
+                    
+                
+                    <a href="../../../include/adc/AnalogInputScaleImplementation.hpp/3066b9ede29d77b596e5c4f3dde194f5.html">bios::AnalogInputScaleImplementation&lt;unsigned long, unsigned short&gt;::get(unsigned short, unsigned long&amp;) (68)</a>
+                    
+                        ,
+                    
+                
+                    <a href="../../../../../../../executables/referenceApp/platforms/s32k148evb/bspConfiguration/src/bsp/adc/AnalogInput.cpp/d538a28a8767ca98c4bc01a431eb4b3d.html">bios::AnalogInput::getName(unsigned short) (24)</a>
+                    
+                        ,
+                    
+                
+                    <a href="../../../../../../../libs/bsw/util/src/util/format/SharedStringWriter.cpp/75b447666d62ed8c6c384efa69c8d1d1.html">util::format::SharedStringWriter::~SharedStringWriter() (20)</a>
+                    
+                        ,
+                    
+                
+                    <a href="../../../../../../../libs/bsw/util/include/util/command/CommandContext.h/41cbf6e7d93c981ba7638352d8cf0e1d.html">unsigned long util::command::CommandContext::scanIntToken&lt;unsigned long&gt;() (256)</a>
+                    
+                        ,
+                    
+                
+                    <a href="../../../../../../../libs/bsw/util/src/util/command/CommandContext.cpp/b2ce40f9dd9a53ee51be5469e7a471d7.html">util::command::CommandContext::check(bool, util::command::ICommand::Result) (44)</a>
+                    
+                        ,
+                    
+                
+                    <a href="../../../../../../../libs/bsw/util/src/util/command/CommandContext.cpp/14bde16788d9f16b26aafb4d12598bec.html">util::command::CommandContext::hasToken() const (28)</a>
+                    
+                        ,
+                    
+                
+                    <a href="../../../../../../../libs/bsw/util/src/util/command/CommandContext.cpp/af39a4065f86e9957b5727628c6f7577.html">util::command::CommandContext::checkEol() (44)</a>
+                    
+                
+                </td>
+            </tr>
+        </tbody>
+    </table>
+
+    
+    <pre><a href="../../../include/adc/AnalogInputScaleImplementation.hpp/3066b9ede29d77b596e5c4f3dde194f5.html">bios::AnalogInputScaleImplementation&lt;unsigned long, unsigned short&gt;::get(unsigned short, unsigned long&amp;) (68)</a></pre>
+    
+
+    <pre>
+
+    bios::AnalogTester::executeCommand(util::command::CommandContext&, unsigned char):
+
+       3dce0:	e92d 43f0 	stmdb	sp!, {r4, r5, r6, r7, r8, r9, lr}
+
+       3dce4:	2a02      	cmp	r2, #2
+
+       3dce6:	b087      	sub	sp, #28
+
+       3dce8:	d061      	beq.n	3ddae <<a href="./4d46e7d46d94ef1c3210f83dc740f177.html">bios::AnalogTester::executeCommand(util::command::CommandContext&, unsigned char)</a>+0xce>
+
+       3dcea:	2a03      	cmp	r2, #3
+
+       3dcec:	d036      	beq.n	3dd5c <<a href="./4d46e7d46d94ef1c3210f83dc740f177.html">bios::AnalogTester::executeCommand(util::command::CommandContext&, unsigned char)</a>+0x7c>
+
+       3dcee:	2a01      	cmp	r2, #1
+
+       3dcf0:	d131      	bne.n	3dd56 <<a href="./4d46e7d46d94ef1c3210f83dc740f177.html">bios::AnalogTester::executeCommand(util::command::CommandContext&, unsigned char)</a>+0x76>
+
+       3dcf2:	ac04      	add	r4, sp, #16
+
+       3dcf4:	4620      	mov	r0, r4
+
+       3dcf6:	f7d6 fc5d 	bl	145b4 <<a href="../../../../../../../libs/bsw/util/src/util/format/SharedStringWriter.cpp/24de4bdafd640327a685592964dac867.html">util::format::SharedStringWriter::SharedStringWriter(util::stream::ISharedOutputStream&)</a>>
+
+       3dcfa:	495d      	ldr	r1, [pc, #372]	@ (3de70 <<a href="./4d46e7d46d94ef1c3210f83dc740f177.html">bios::AnalogTester::executeCommand(util::command::CommandContext&, unsigned char)</a>+0x190>)
+
+       3dcfc:	2204      	movs	r2, #4
+
+       3dcfe:	4620      	mov	r0, r4
+
+       3dd00:	f7d6 f9ee 	bl	140e0 <<a href="../../../../../../../libs/bsw/util/src/util/format/StringWriter.cpp/97429f3089d9f361a2822ba86177689e.html">util::format::StringWriter::printf(char const*, ...)</a>>
+
+       3dd04:	2600      	movs	r6, #0
+
+       3dd06:	f10d 0908 	add.w	r9, sp, #8
+
+       3dd0a:	f10d 080c 	add.w	r8, sp, #12
+
+       3dd0e:	b2b5      	uxth	r5, r6
+
+       3dd10:	2300      	movs	r3, #0
+
+       3dd12:	4649      	mov	r1, r9
+
+       3dd14:	4628      	mov	r0, r5
+
+       3dd16:	e9cd 3302 	strd	r3, r3, [sp, #8]
+
+       3dd1a:	f7ff fca3 	bl	3d664 <<a href="../../../../../../../executables/referenceApp/platforms/s32k148evb/bspConfiguration/src/bsp/adc/AnalogInput.cpp/080a0e371354c39756bdb04083b17b2d.html">bios::AnalogInput::get(unsigned short, unsigned long&)</a>>
+
+       3dd1e:	4641      	mov	r1, r8
+
+       3dd20:	4628      	mov	r0, r5
+
+       3dd22:	f7ff ffbb 	bl	3dc9c <<a href="../../../include/adc/AnalogInputScaleImplementation.hpp/3066b9ede29d77b596e5c4f3dde194f5.html">bios::AnalogInputScaleImplementation<unsigned long, unsigned short>::get(unsigned short, unsigned long&)</a>>
+
+       3dd26:	4607      	mov	r7, r0
+
+       3dd28:	4628      	mov	r0, r5
+
+       3dd2a:	f7ff fcad 	bl	3d688 <<a href="../../../../../../../executables/referenceApp/platforms/s32k148evb/bspConfiguration/src/bsp/adc/AnalogInput.cpp/d538a28a8767ca98c4bc01a431eb4b3d.html">bios::AnalogInput::getName(unsigned short)</a>>
+
+       3dd2e:	4a51      	ldr	r2, [pc, #324]	@ (3de74 <<a href="./4d46e7d46d94ef1c3210f83dc740f177.html">bios::AnalogTester::executeCommand(util::command::CommandContext&, unsigned char)</a>+0x194>)
+
+       3dd30:	9000      	str	r0, [sp, #0]
+
+       3dd32:	4951      	ldr	r1, [pc, #324]	@ (3de78 <<a href="./4d46e7d46d94ef1c3210f83dc740f177.html">bios::AnalogTester::executeCommand(util::command::CommandContext&, unsigned char)</a>+0x198>)
+
+       3dd34:	4633      	mov	r3, r6
+
+       3dd36:	4620      	mov	r0, r4
+
+       3dd38:	f7d6 f9d2 	bl	140e0 <<a href="../../../../../../../libs/bsw/util/src/util/format/StringWriter.cpp/97429f3089d9f361a2822ba86177689e.html">util::format::StringWriter::printf(char const*, ...)</a>>
+
+       3dd3c:	bb97      	cbnz	r7, 3dda4 <<a href="./4d46e7d46d94ef1c3210f83dc740f177.html">bios::AnalogTester::executeCommand(util::command::CommandContext&, unsigned char)</a>+0xc4>
+
+       3dd3e:	e9dd 2302 	ldrd	r2, r3, [sp, #8]
+
+       3dd42:	494e      	ldr	r1, [pc, #312]	@ (3de7c <<a href="./4d46e7d46d94ef1c3210f83dc740f177.html">bios::AnalogTester::executeCommand(util::command::CommandContext&, unsigned char)</a>+0x19c>)
+
+       3dd44:	4620      	mov	r0, r4
+
+       3dd46:	f7d6 f9cb 	bl	140e0 <<a href="../../../../../../../libs/bsw/util/src/util/format/StringWriter.cpp/97429f3089d9f361a2822ba86177689e.html">util::format::StringWriter::printf(char const*, ...)</a>>
+
+       3dd4a:	3601      	adds	r6, #1
+
+       3dd4c:	2e04      	cmp	r6, #4
+
+       3dd4e:	d1de      	bne.n	3dd0e <<a href="./4d46e7d46d94ef1c3210f83dc740f177.html">bios::AnalogTester::executeCommand(util::command::CommandContext&, unsigned char)</a>+0x2e>
+
+       3dd50:	4620      	mov	r0, r4
+
+       3dd52:	f7d6 fc3b 	bl	145cc <<a href="../../../../../../../libs/bsw/util/src/util/format/SharedStringWriter.cpp/75b447666d62ed8c6c384efa69c8d1d1.html">util::format::SharedStringWriter::~SharedStringWriter()</a>>
+
+       3dd56:	b007      	add	sp, #28
+
+       3dd58:	e8bd 83f0 	ldmia.w	sp!, {r4, r5, r6, r7, r8, r9, pc}
+
+       3dd5c:	ac04      	add	r4, sp, #16
+
+       3dd5e:	4620      	mov	r0, r4
+
+       3dd60:	f7d6 fc28 	bl	145b4 <<a href="../../../../../../../libs/bsw/util/src/util/format/SharedStringWriter.cpp/24de4bdafd640327a685592964dac867.html">util::format::SharedStringWriter::SharedStringWriter(util::stream::ISharedOutputStream&)</a>>
+
+       3dd64:	4946      	ldr	r1, [pc, #280]	@ (3de80 <<a href="./4d46e7d46d94ef1c3210f83dc740f177.html">bios::AnalogTester::executeCommand(util::command::CommandContext&, unsigned char)</a>+0x1a0>)
+
+       3dd66:	4620      	mov	r0, r4
+
+       3dd68:	f7d6 f9ba 	bl	140e0 <<a href="../../../../../../../libs/bsw/util/src/util/format/StringWriter.cpp/97429f3089d9f361a2822ba86177689e.html">util::format::StringWriter::printf(char const*, ...)</a>>
+
+       3dd6c:	2500      	movs	r5, #0
+
+       3dd6e:	f10d 080c 	add.w	r8, sp, #12
+
+       3dd72:	462e      	mov	r6, r5
+
+       3dd74:	4641      	mov	r1, r8
+
+       3dd76:	b2a8      	uxth	r0, r5
+
+       3dd78:	9603      	str	r6, [sp, #12]
+
+       3dd7a:	f7ff ff8f 	bl	3dc9c <<a href="../../../include/adc/AnalogInputScaleImplementation.hpp/3066b9ede29d77b596e5c4f3dde194f5.html">bios::AnalogInputScaleImplementation<unsigned long, unsigned short>::get(unsigned short, unsigned long&)</a>>
+
+       3dd7e:	b960      	cbnz	r0, 3dd9a <<a href="./4d46e7d46d94ef1c3210f83dc740f177.html">bios::AnalogTester::executeCommand(util::command::CommandContext&, unsigned char)</a>+0xba>
+
+       3dd80:	9a03      	ldr	r2, [sp, #12]
+
+       3dd82:	4940      	ldr	r1, [pc, #256]	@ (3de84 <<a href="./4d46e7d46d94ef1c3210f83dc740f177.html">bios::AnalogTester::executeCommand(util::command::CommandContext&, unsigned char)</a>+0x1a4>)
+
+       3dd84:	4620      	mov	r0, r4
+
+       3dd86:	f7d6 f9ab 	bl	140e0 <<a href="../../../../../../../libs/bsw/util/src/util/format/StringWriter.cpp/97429f3089d9f361a2822ba86177689e.html">util::format::StringWriter::printf(char const*, ...)</a>>
+
+       3dd8a:	3501      	adds	r5, #1
+
+       3dd8c:	2d04      	cmp	r5, #4
+
+       3dd8e:	d1f1      	bne.n	3dd74 <<a href="./4d46e7d46d94ef1c3210f83dc740f177.html">bios::AnalogTester::executeCommand(util::command::CommandContext&, unsigned char)</a>+0x94>
+
+       3dd90:	493d      	ldr	r1, [pc, #244]	@ (3de88 <<a href="./4d46e7d46d94ef1c3210f83dc740f177.html">bios::AnalogTester::executeCommand(util::command::CommandContext&, unsigned char)</a>+0x1a8>)
+
+       3dd92:	4620      	mov	r0, r4
+
+       3dd94:	f7d6 f9a4 	bl	140e0 <<a href="../../../../../../../libs/bsw/util/src/util/format/StringWriter.cpp/97429f3089d9f361a2822ba86177689e.html">util::format::StringWriter::printf(char const*, ...)</a>>
+
+       3dd98:	e7da      	b.n	3dd50 <<a href="./4d46e7d46d94ef1c3210f83dc740f177.html">bios::AnalogTester::executeCommand(util::command::CommandContext&, unsigned char)</a>+0x70>
+
+       3dd9a:	493c      	ldr	r1, [pc, #240]	@ (3de8c <<a href="./4d46e7d46d94ef1c3210f83dc740f177.html">bios::AnalogTester::executeCommand(util::command::CommandContext&, unsigned char)</a>+0x1ac>)
+
+       3dd9c:	4620      	mov	r0, r4
+
+       3dd9e:	f7d6 f99f 	bl	140e0 <<a href="../../../../../../../libs/bsw/util/src/util/format/StringWriter.cpp/97429f3089d9f361a2822ba86177689e.html">util::format::StringWriter::printf(char const*, ...)</a>>
+
+       3dda2:	e7f2      	b.n	3dd8a <<a href="./4d46e7d46d94ef1c3210f83dc740f177.html">bios::AnalogTester::executeCommand(util::command::CommandContext&, unsigned char)</a>+0xaa>
+
+       3dda4:	493a      	ldr	r1, [pc, #232]	@ (3de90 <<a href="./4d46e7d46d94ef1c3210f83dc740f177.html">bios::AnalogTester::executeCommand(util::command::CommandContext&, unsigned char)</a>+0x1b0>)
+
+       3dda6:	4620      	mov	r0, r4
+
+       3dda8:	f7d6 f99a 	bl	140e0 <<a href="../../../../../../../libs/bsw/util/src/util/format/StringWriter.cpp/97429f3089d9f361a2822ba86177689e.html">util::format::StringWriter::printf(char const*, ...)</a>>
+
+       3ddac:	e7cd      	b.n	3dd4a <<a href="./4d46e7d46d94ef1c3210f83dc740f177.html">bios::AnalogTester::executeCommand(util::command::CommandContext&, unsigned char)</a>+0x6a>
+
+       3ddae:	4608      	mov	r0, r1
+
+       3ddb0:	460e      	mov	r6, r1
+
+       3ddb2:	f7d1 fba7 	bl	f504 <<a href="../../../../../../../libs/bsw/util/include/util/command/CommandContext.h/41cbf6e7d93c981ba7638352d8cf0e1d.html">unsigned long util::command::CommandContext::scanIntToken<unsigned long>()</a>>
+
+       3ddb6:	2803      	cmp	r0, #3
+
+       3ddb8:	bf8c      	ite	hi
+
+       3ddba:	2100      	movhi	r1, #0
+
+       3ddbc:	2101      	movls	r1, #1
+
+       3ddbe:	4605      	mov	r5, r0
+
+       3ddc0:	2204      	movs	r2, #4
+
+       3ddc2:	4630      	mov	r0, r6
+
+       3ddc4:	f7d6 fcf4 	bl	147b0 <<a href="../../../../../../../libs/bsw/util/src/util/command/CommandContext.cpp/b2ce40f9dd9a53ee51be5469e7a471d7.html">util::command::CommandContext::check(bool, util::command::ICommand::Result)</a>>
+
+       3ddc8:	4630      	mov	r0, r6
+
+       3ddca:	f7d6 fccd 	bl	14768 <<a href="../../../../../../../libs/bsw/util/src/util/command/CommandContext.cpp/14bde16788d9f16b26aafb4d12598bec.html">util::command::CommandContext::hasToken() const</a>>
+
+       3ddce:	bba0      	cbnz	r0, 3de3a <<a href="./4d46e7d46d94ef1c3210f83dc740f177.html">bios::AnalogTester::executeCommand(util::command::CommandContext&, unsigned char)</a>+0x15a>
+
+       3ddd0:	4630      	mov	r0, r6
+
+       3ddd2:	f7d6 fcd7 	bl	14784 <<a href="../../../../../../../libs/bsw/util/src/util/command/CommandContext.cpp/af39a4065f86e9957b5727628c6f7577.html">util::command::CommandContext::checkEol()</a>>
+
+       3ddd6:	2800      	cmp	r0, #0
+
+       3ddd8:	d0bd      	beq.n	3dd56 <<a href="./4d46e7d46d94ef1c3210f83dc740f177.html">bios::AnalogTester::executeCommand(util::command::CommandContext&, unsigned char)</a>+0x76>
+
+       3ddda:	ac04      	add	r4, sp, #16
+
+       3dddc:	4631      	mov	r1, r6
+
+       3ddde:	4620      	mov	r0, r4
+
+       3dde0:	f7d6 fbe8 	bl	145b4 <<a href="../../../../../../../libs/bsw/util/src/util/format/SharedStringWriter.cpp/24de4bdafd640327a685592964dac867.html">util::format::SharedStringWriter::SharedStringWriter(util::stream::ISharedOutputStream&)</a>>
+
+       3dde4:	462f      	mov	r7, r5
+
+       3dde6:	f10d 0908 	add.w	r9, sp, #8
+
+       3ddea:	f10d 080c 	add.w	r8, sp, #12
+
+       3ddee:	e008      	b.n	3de02 <<a href="./4d46e7d46d94ef1c3210f83dc740f177.html">bios::AnalogTester::executeCommand(util::command::CommandContext&, unsigned char)</a>+0x122>
+
+       3ddf0:	e9dd 2302 	ldrd	r2, r3, [sp, #8]
+
+       3ddf4:	4921      	ldr	r1, [pc, #132]	@ (3de7c <<a href="./4d46e7d46d94ef1c3210f83dc740f177.html">bios::AnalogTester::executeCommand(util::command::CommandContext&, unsigned char)</a>+0x19c>)
+
+       3ddf6:	4620      	mov	r0, r4
+
+       3ddf8:	f7d6 f972 	bl	140e0 <<a href="../../../../../../../libs/bsw/util/src/util/format/StringWriter.cpp/97429f3089d9f361a2822ba86177689e.html">util::format::StringWriter::printf(char const*, ...)</a>>
+
+       3ddfc:	3501      	adds	r5, #1
+
+       3ddfe:	42af      	cmp	r7, r5
+
+       3de00:	d3a6      	bcc.n	3dd50 <<a href="./4d46e7d46d94ef1c3210f83dc740f177.html">bios::AnalogTester::executeCommand(util::command::CommandContext&, unsigned char)</a>+0x70>
+
+       3de02:	b2ae      	uxth	r6, r5
+
+       3de04:	4630      	mov	r0, r6
+
+       3de06:	f7ff fc3f 	bl	3d688 <<a href="../../../../../../../executables/referenceApp/platforms/s32k148evb/bspConfiguration/src/bsp/adc/AnalogInput.cpp/d538a28a8767ca98c4bc01a431eb4b3d.html">bios::AnalogInput::getName(unsigned short)</a>>
+
+       3de0a:	4922      	ldr	r1, [pc, #136]	@ (3de94 <<a href="./4d46e7d46d94ef1c3210f83dc740f177.html">bios::AnalogTester::executeCommand(util::command::CommandContext&, unsigned char)</a>+0x1b4>)
+
+       3de0c:	4603      	mov	r3, r0
+
+       3de0e:	462a      	mov	r2, r5
+
+       3de10:	4620      	mov	r0, r4
+
+       3de12:	f7d6 f965 	bl	140e0 <<a href="../../../../../../../libs/bsw/util/src/util/format/StringWriter.cpp/97429f3089d9f361a2822ba86177689e.html">util::format::StringWriter::printf(char const*, ...)</a>>
+
+       3de16:	2300      	movs	r3, #0
+
+       3de18:	4649      	mov	r1, r9
+
+       3de1a:	4630      	mov	r0, r6
+
+       3de1c:	e9cd 3302 	strd	r3, r3, [sp, #8]
+
+       3de20:	f7ff fc20 	bl	3d664 <<a href="../../../../../../../executables/referenceApp/platforms/s32k148evb/bspConfiguration/src/bsp/adc/AnalogInput.cpp/080a0e371354c39756bdb04083b17b2d.html">bios::AnalogInput::get(unsigned short, unsigned long&)</a>>
+
+       3de24:	4641      	mov	r1, r8
+
+       3de26:	4630      	mov	r0, r6
+
+       3de28:	f7ff ff38 	bl	3dc9c <<a href="../../../include/adc/AnalogInputScaleImplementation.hpp/3066b9ede29d77b596e5c4f3dde194f5.html">bios::AnalogInputScaleImplementation<unsigned long, unsigned short>::get(unsigned short, unsigned long&)</a>>
+
+       3de2c:	2800      	cmp	r0, #0
+
+       3de2e:	d0df      	beq.n	3ddf0 <<a href="./4d46e7d46d94ef1c3210f83dc740f177.html">bios::AnalogTester::executeCommand(util::command::CommandContext&, unsigned char)</a>+0x110>
+
+       3de30:	4917      	ldr	r1, [pc, #92]	@ (3de90 <<a href="./4d46e7d46d94ef1c3210f83dc740f177.html">bios::AnalogTester::executeCommand(util::command::CommandContext&, unsigned char)</a>+0x1b0>)
+
+       3de32:	4620      	mov	r0, r4
+
+       3de34:	f7d6 f954 	bl	140e0 <<a href="../../../../../../../libs/bsw/util/src/util/format/StringWriter.cpp/97429f3089d9f361a2822ba86177689e.html">util::format::StringWriter::printf(char const*, ...)</a>>
+
+       3de38:	e7e0      	b.n	3ddfc <<a href="./4d46e7d46d94ef1c3210f83dc740f177.html">bios::AnalogTester::executeCommand(util::command::CommandContext&, unsigned char)</a>+0x11c>
+
+       3de3a:	4630      	mov	r0, r6
+
+       3de3c:	f7d1 fb62 	bl	f504 <<a href="../../../../../../../libs/bsw/util/include/util/command/CommandContext.h/41cbf6e7d93c981ba7638352d8cf0e1d.html">unsigned long util::command::CommandContext::scanIntToken<unsigned long>()</a>>
+
+       3de40:	2803      	cmp	r0, #3
+
+       3de42:	bf8c      	ite	hi
+
+       3de44:	2100      	movhi	r1, #0
+
+       3de46:	2101      	movls	r1, #1
+
+       3de48:	4607      	mov	r7, r0
+
+       3de4a:	2204      	movs	r2, #4
+
+       3de4c:	4630      	mov	r0, r6
+
+       3de4e:	f7d6 fcaf 	bl	147b0 <<a href="../../../../../../../libs/bsw/util/src/util/command/CommandContext.cpp/b2ce40f9dd9a53ee51be5469e7a471d7.html">util::command::CommandContext::check(bool, util::command::ICommand::Result)</a>>
+
+       3de52:	4630      	mov	r0, r6
+
+       3de54:	f7d6 fc96 	bl	14784 <<a href="../../../../../../../libs/bsw/util/src/util/command/CommandContext.cpp/af39a4065f86e9957b5727628c6f7577.html">util::command::CommandContext::checkEol()</a>>
+
+       3de58:	2800      	cmp	r0, #0
+
+       3de5a:	f43f af7c 	beq.w	3dd56 <<a href="./4d46e7d46d94ef1c3210f83dc740f177.html">bios::AnalogTester::executeCommand(util::command::CommandContext&, unsigned char)</a>+0x76>
+
+       3de5e:	ac04      	add	r4, sp, #16
+
+       3de60:	4631      	mov	r1, r6
+
+       3de62:	4620      	mov	r0, r4
+
+       3de64:	f7d6 fba6 	bl	145b4 <<a href="../../../../../../../libs/bsw/util/src/util/format/SharedStringWriter.cpp/24de4bdafd640327a685592964dac867.html">util::format::SharedStringWriter::SharedStringWriter(util::stream::ISharedOutputStream&)</a>>
+
+       3de68:	42bd      	cmp	r5, r7
+
+       3de6a:	d9bc      	bls.n	3dde6 <<a href="./4d46e7d46d94ef1c3210f83dc740f177.html">bios::AnalogTester::executeCommand(util::command::CommandContext&, unsigned char)</a>+0x106>
+
+       3de6c:	e770      	b.n	3dd50 <<a href="./4d46e7d46d94ef1c3210f83dc740f177.html">bios::AnalogTester::executeCommand(util::command::CommandContext&, unsigned char)</a>+0x70>
+
+       3de6e:	bf00      	nop
+
+       3de70:	0004bf08 	.word	0x0004bf08
+
+       3de74:	0004bc1c 	.word	0x0004bc1c
+
+       3de78:	0004bc10 	.word	0x0004bc10
+
+       3de7c:	0004bf20 	.word	0x0004bf20
+
+       3de80:	0004bc48 	.word	0x0004bc48
+
+       3de84:	0004bc54 	.word	0x0004bc54
+
+       3de88:	0004bc58 	.word	0x0004bc58
+
+       3de8c:	0004bc4c 	.word	0x0004bc4c
+
+       3de90:	0004bf40 	.word	0x0004bf40
+
+       3de94:	0004bf48 	.word	0x0004bf48
+
+    </pre>
+
+    
+    <pre><a href="../../../../../../../libs/bsp/bspCharInputOutput/src/charInputOutput/bspIo.cpp/1e3f2befae03ad7cf0b4e4cf68923266.html">fctprintf_helper (40)</a></pre>
+    
+
+    
+        <h1>Stack Worst-Case Scenarios</h1>
+        
+        <table class="table table-bordered table-hover table-condensed">
+        <thead>
+            <tr>
+                <th rowspan="2">#</th>
+                <th colspan="2" style="text-align: center">Stack</th>
+                <th colspan="2" style="text-align: center">Code</th>
+                <th rowspan="2" width="100%">Name</th>
+            </tr>
+            <tr>
+                <th class="col_size">&sum; = 324</th>
+                <th class="col_size"></th>
+                <th class="col_size">&sum;= 1,332</th>
+                <th class="col_size"></th>
+            </tr>
+        </thead>
+        <tbody>
+        
+            <tr>
+                <th>1</th>
+                <td class="col_size">
+                    
+                    324
+                    
+                    
+                </td>
+                <td class="col_size">
+            
+                32 
+            
+                </td>
+                <td class="col_size">
+                    
+                    
+                    1,332
+                    
+                    
+                </td>
+                <td class="col_size">448</td>
+                <td><a href="../../../../../../../libs/bsw/util/src/util/format/PrintfFormatter.cpp/dfa04e9008162db483a1877bc76c4f21.html" class="icon-function">util::format::PrintfFormatter::formatIntDatatype(etl::span&lt;char, 4294967295u&gt;, util::format::ParamInfo const&amp;, util::format::ParamVariant const&amp;, signed char&amp;)</a></td>
+            </tr>
+        
+            <tr>
+                <th>2</th>
+                <td class="col_size">
+                    
+                    292
+                    
+                    
+                </td>
+                <td class="col_size">
+            
+                96 
+            
+                </td>
+                <td class="col_size">
+                    
+                    
+                    884
+                    
+                    
+                </td>
+                <td class="col_size">448</td>
+                <td><a href="../../../../../../../libs/bsw/util/src/util/format/PrintfFormatter.cpp/a55fbe8aa7abfc498675bef9f2e3bbf3.html" class="icon-function">util::format::PrintfFormatter::formatIntParam(util::format::ParamInfo const&amp;, util::format::ParamVariant const&amp;)</a></td>
+            </tr>
+        
+            <tr>
+                <th>3</th>
+                <td class="col_size">
+                    
+                    196
+                    
+                    
+                </td>
+                <td class="col_size">
+            
+                32 
+            
+                </td>
+                <td class="col_size">
+                    
+                    
+                    436
+                    
+                    
+                </td>
+                <td class="col_size">144</td>
+                <td><a href="../../../../../../../libs/bsw/util/src/util/format/PrintfFormatter.cpp/1fd658a3cadf7a6a384e16e0b788aef4.html" class="icon-function">util::format::PrintfFormatter::formatParam(util::format::ParamInfo const&amp;, util::format::ParamVariant const&amp;)</a></td>
+            </tr>
+        
+            <tr>
+                <th>4</th>
+                <td class="col_size">
+                    
+                    164
+                    
+                    
+                </td>
+                <td class="col_size">
+            
+                64 
+            
+                </td>
+                <td class="col_size">
+                    
+                    
+                    292
+                    
+                    
+                </td>
+                <td class="col_size">232</td>
+                <td><a href="../../../../../../../libs/bsw/util/src/util/format/PrintfFormatter.cpp/54d7602074146c5884ce6c1e97059b8b.html" class="icon-function">util::format::PrintfFormatter::format(char const*, util::format::IPrintfArgumentReader&amp;)</a></td>
+            </tr>
+        
+            <tr>
+                <th>5</th>
+                <td class="col_size">
+                    
+                    100
+                    
+                    
+                </td>
+                <td class="col_size">
+            
+                44 
+            
+                </td>
+                <td class="col_size">
+                    
+                </td>
+                <td class="col_size">60</td>
+                <td><a href="../../../../../../../libs/bsw/util/src/util/format/StringWriter.cpp/97429f3089d9f361a2822ba86177689e.html" class="icon-function">util::format::StringWriter::printf(char const*, ...)</a></td>
+            </tr>
+        
+        </tbody>
+        
+        <tfoot>
+            <tr>
+                <th></th>
+                <th class="col_size">56
+                </th>
+                <th></th>
+                <th></th>
+                <th></th>
+                <th></th>
+            </tr>
+        </tfoot>
+        
+    </table>
+        
+        
+            <p>No callers for this function.</p>
+        
+    
+
+
+        </div>
+    <div id="page-footer">
+        <hr>
+        
+            brought to you with 💖
+            by <a href="https://twitter.com/hbehrens">Heiko Behrens</a>
+            <span class="secondary">– MIT license, copyright © 2014-2026</span>
+        
+    </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,789 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    
+    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap.min.css" integrity="sha384-BVYiiSIFeK1dGmJRAkycuHAHRg32OmUcww7on3RYdg4Va+PmSTsz/K68vbdEjh4u" crossorigin="anonymous">
+    <link rel="stylesheet" href="../../../../../../../../../../../../static/css/style.css" />
+    <script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/js/bootstrap.min.js" integrity="sha384-Tc5IQib027qvyjSMfHjOMaLkfuWVxZxUPnCJA7l2mCWNIpG9mGCD8wGNIcPD7Txa" crossorigin="anonymous"></script>
+
+    <title>Symbol - puncover</title>
+    
+</head>
+<body>
+    <div class="container" id="content">
+        <div class="page-header">
+            <nav class="navbar navbar-default" role="navigation">
+              <div class="container-fluid">
+                <div class="navbar-header">
+                  <a class="navbar-brand" href="../../../../../../../../../../../../index.html">
+                    Puncover
+                  </a>
+                </div>
+              </div>
+            </nav>
+          
+        </div>
+        <div id="inner_content">
+        
+    
+    <ol class="breadcrumb folders">
+        
+        <li><a href="../../../../../../../../../../../../home.html">home</a></li>
+        
+        <li><a href="../../../../../../../../../../../runner.html">runner</a></li>
+        
+        <li><a href="../../../../../../../../../../work.html">work</a></li>
+        
+        <li><a href="../../../../../../../../../openbsw.html">openbsw</a></li>
+        
+        <li><a href="../../../../../../../../openbsw.html">openbsw</a></li>
+        
+        <li><a href="../../../../../../../platforms.html">platforms</a></li>
+        
+        <li><a href="../../../../../../s32k1xx.html">s32k1xx</a></li>
+        
+        <li><a href="../../../../../bsp.html">bsp</a></li>
+        
+        <li><a href="../../../../bspTja1101.html">bspTja1101</a></li>
+        
+        <li><a href="../../../src.html">src</a></li>
+        
+        <li ><a href="../../mdio.html">mdio</a>
+            </li>
+
+        
+        <li class="active"><a href="../MdioTja1101.cpp.html">MdioTja1101.cpp</a>:61
+            </li>
+        
+    </ol>
+
+
+    <table class="table table-condensed">
+        <tbody>
+            <tr>
+                <th>Function</th>
+                <td colspan="5">
+                    <span class="icon-function">enetphy::MdioTja1101::transfer(unsigned long*, bool) const</span>
+                </td>
+            </tr>
+
+            <tr>
+                <th rowspan="2"></th>
+                <th>Address</th>
+                <th>Remarks</th>
+                <th>Stack</th>
+                <th>Code</th>
+                <th>Static</th>
+            </tr>
+            <tr>
+                <td>0x0003cfac</td>
+                <td>
+    
+    
+</td>
+                <td>40 (static)</td>
+                <td>548</td>
+                <td></td>
+            </tr>
+
+            <tr>
+                <th>Callers (2)</th>
+                <td colspan="5">
+                
+                    <a href="./735431b1f23e63069c3761b6410bdf89.html">enetphy::MdioTja1101::miimRead(unsigned char, unsigned char, unsigned short&amp;) (48)</a>
+                    
+                        ,
+                    
+                
+                    <a href="./504101271eda76229f4b5eb132fae425.html">enetphy::MdioTja1101::miimWrite(unsigned char, unsigned char, unsigned short) (48)</a>
+                    
+                
+                </td>
+            </tr>
+            <tr>
+                <th>
+                    Callees (5,
+                            <span title="sum of used bytes by all callees">
+                            Σ=592
+                            </span>
+                        )
+                    
+                </th>
+                <td colspan="5">
+                
+                    <a href="../../../../bspIo/src/io/Io.cpp/25bc42bb2f755e19972444e2a1b679be.html">bios::Io::getConfiguration(unsigned short, bios::Io::PinConfiguration&amp;) (144)</a>
+                    
+                        ,
+                    
+                
+                    <a href="../../../../bspIo/src/io/Io.cpp/4d2b35f004d57c9527b81a1790cf7eec.html">bios::Io::setConfiguration(unsigned short, bios::Io::PinConfiguration const&amp;) (228)</a>
+                    
+                        ,
+                    
+                
+                    <a href="../../../../../../../libs/bsp/bspOutputManager/src/outputManager/Output.cpp/2c08fa321893ba76c3bcda60607bc7c8.html">bios::Output::set(bios::Output::OutputId, unsigned char, bool) (56)</a>
+                    
+                        ,
+                    
+                
+                    <a href="../../../../../../../executables/referenceApp/platforms/s32k148evb/bspConfiguration/src/bsp/SystemTimer/SystemTimer.cpp/35425094d4e9dc32f9e47f58106b4135.html">sysDelayUs (108)</a>
+                    
+                        ,
+                    
+                
+                    <a href="../../../../../../../libs/bsp/bspOutputManager/src/outputManager/Output.cpp/25ea937636825ffe7bc1b973cac53615.html">bios::Output::get(bios::Output::OutputId, bool&amp;) (56)</a>
+                    
+                
+                </td>
+            </tr>
+        </tbody>
+    </table>
+
+    
+    <pre><a href="../../phy/Tja1101Tester.cpp/23f1eca3a55db5d02b04e61c9d013fc1.html">enetphy::Tja1101Tester::executeCommand(util::command::CommandContext&amp;, unsigned char) (200)</a></pre>
+    
+
+    <pre>
+
+    enetphy::MdioTja1101::transfer(unsigned long*, bool) const():
+
+       3cfac:	e92d 41f0 	stmdb	sp!, {r4, r5, r6, r7, r8, lr}
+
+       3cfb0:	b084      	sub	sp, #16
+
+       3cfb2:	4604      	mov	r4, r0
+
+       3cfb4:	460e      	mov	r6, r1
+
+       3cfb6:	2024      	movs	r0, #36	@ 0x24
+
+       3cfb8:	a902      	add	r1, sp, #8
+
+       3cfba:	4617      	mov	r7, r2
+
+       3cfbc:	f7ff fe4c 	bl	3cc58 <<a href="../../../../bspIo/src/io/Io.cpp/25bc42bb2f755e19972444e2a1b679be.html">bios::Io::getConfiguration(unsigned short, bios::Io::PinConfiguration&)</a>>
+
+       3cfc0:	2302      	movs	r3, #2
+
+       3cfc2:	a902      	add	r1, sp, #8
+
+       3cfc4:	2024      	movs	r0, #36	@ 0x24
+
+       3cfc6:	f88d 300a 	strb.w	r3, [sp, #10]
+
+       3cfca:	f7ff fdc7 	bl	3cb5c <<a href="../../../../bspIo/src/io/Io.cpp/4d2b35f004d57c9527b81a1790cf7eec.html">bios::Io::setConfiguration(unsigned short, bios::Io::PinConfiguration const&)</a>>
+
+       3cfce:	6823      	ldr	r3, [r4, #0]
+
+       3cfd0:	2201      	movs	r2, #1
+
+       3cfd2:	7818      	ldrb	r0, [r3, #0]
+
+       3cfd4:	4611      	mov	r1, r2
+
+       3cfd6:	f000 f97d 	bl	3d2d4 <<a href="../../../../../../../libs/bsp/bspOutputManager/src/outputManager/Output.cpp/2c08fa321893ba76c3bcda60607bc7c8.html">bios::Output::set(bios::Output::OutputId, unsigned char, bool)</a>>
+
+       3cfda:	2520      	movs	r5, #32
+
+       3cfdc:	6823      	ldr	r3, [r4, #0]
+
+       3cfde:	2201      	movs	r2, #1
+
+       3cfe0:	7858      	ldrb	r0, [r3, #1]
+
+       3cfe2:	2100      	movs	r1, #0
+
+       3cfe4:	f000 f976 	bl	3d2d4 <<a href="../../../../../../../libs/bsp/bspOutputManager/src/outputManager/Output.cpp/2c08fa321893ba76c3bcda60607bc7c8.html">bios::Output::set(bios::Output::OutputId, unsigned char, bool)</a>>
+
+       3cfe8:	2002      	movs	r0, #2
+
+       3cfea:	f000 fdef 	bl	3dbcc <<a href="../../../../../../../executables/referenceApp/platforms/s32k148evb/bspConfiguration/src/bsp/SystemTimer/SystemTimer.cpp/35425094d4e9dc32f9e47f58106b4135.html">sysDelayUs</a>>
+
+       3cfee:	6823      	ldr	r3, [r4, #0]
+
+       3cff0:	2201      	movs	r2, #1
+
+       3cff2:	7858      	ldrb	r0, [r3, #1]
+
+       3cff4:	4611      	mov	r1, r2
+
+       3cff6:	f000 f96d 	bl	3d2d4 <<a href="../../../../../../../libs/bsp/bspOutputManager/src/outputManager/Output.cpp/2c08fa321893ba76c3bcda60607bc7c8.html">bios::Output::set(bios::Output::OutputId, unsigned char, bool)</a>>
+
+       3cffa:	2002      	movs	r0, #2
+
+       3cffc:	f000 fde6 	bl	3dbcc <<a href="../../../../../../../executables/referenceApp/platforms/s32k148evb/bspConfiguration/src/bsp/SystemTimer/SystemTimer.cpp/35425094d4e9dc32f9e47f58106b4135.html">sysDelayUs</a>>
+
+       3d000:	1e6b      	subs	r3, r5, #1
+
+       3d002:	f013 05ff 	ands.w	r5, r3, #255	@ 0xff
+
+       3d006:	d1e9      	bne.n	3cfdc <<a href="./ef01c613d567ec78544a6e1750175912.html">enetphy::MdioTja1101::transfer(unsigned long*, bool) const</a>+0x30>
+
+       3d008:	f8b6 8002 	ldrh.w	r8, [r6, #2]
+
+       3d00c:	250e      	movs	r5, #14
+
+       3d00e:	6823      	ldr	r3, [r4, #0]
+
+       3d010:	2201      	movs	r2, #1
+
+       3d012:	7858      	ldrb	r0, [r3, #1]
+
+       3d014:	2100      	movs	r1, #0
+
+       3d016:	f000 f95d 	bl	3d2d4 <<a href="../../../../../../../libs/bsp/bspOutputManager/src/outputManager/Output.cpp/2c08fa321893ba76c3bcda60607bc7c8.html">bios::Output::set(bios::Output::OutputId, unsigned char, bool)</a>>
+
+       3d01a:	6823      	ldr	r3, [r4, #0]
+
+       3d01c:	ea4f 31d8 	mov.w	r1, r8, lsr #15
+
+       3d020:	7818      	ldrb	r0, [r3, #0]
+
+       3d022:	2201      	movs	r2, #1
+
+       3d024:	f000 f956 	bl	3d2d4 <<a href="../../../../../../../libs/bsp/bspOutputManager/src/outputManager/Output.cpp/2c08fa321893ba76c3bcda60607bc7c8.html">bios::Output::set(bios::Output::OutputId, unsigned char, bool)</a>>
+
+       3d028:	2002      	movs	r0, #2
+
+       3d02a:	f000 fdcf 	bl	3dbcc <<a href="../../../../../../../executables/referenceApp/platforms/s32k148evb/bspConfiguration/src/bsp/SystemTimer/SystemTimer.cpp/35425094d4e9dc32f9e47f58106b4135.html">sysDelayUs</a>>
+
+       3d02e:	6823      	ldr	r3, [r4, #0]
+
+       3d030:	2201      	movs	r2, #1
+
+       3d032:	7858      	ldrb	r0, [r3, #1]
+
+       3d034:	4611      	mov	r1, r2
+
+       3d036:	f000 f94d 	bl	3d2d4 <<a href="../../../../../../../libs/bsp/bspOutputManager/src/outputManager/Output.cpp/2c08fa321893ba76c3bcda60607bc7c8.html">bios::Output::set(bios::Output::OutputId, unsigned char, bool)</a>>
+
+       3d03a:	2002      	movs	r0, #2
+
+       3d03c:	f000 fdc6 	bl	3dbcc <<a href="../../../../../../../executables/referenceApp/platforms/s32k148evb/bspConfiguration/src/bsp/SystemTimer/SystemTimer.cpp/35425094d4e9dc32f9e47f58106b4135.html">sysDelayUs</a>>
+
+       3d040:	1e6b      	subs	r3, r5, #1
+
+       3d042:	ea4f 0848 	mov.w	r8, r8, lsl #1
+
+       3d046:	f013 05ff 	ands.w	r5, r3, #255	@ 0xff
+
+       3d04a:	fa1f f888 	uxth.w	r8, r8
+
+       3d04e:	d1de      	bne.n	3d00e <<a href="./ef01c613d567ec78544a6e1750175912.html">enetphy::MdioTja1101::transfer(unsigned long*, bool) const</a>+0x62>
+
+       3d050:	6823      	ldr	r3, [r4, #0]
+
+       3d052:	2201      	movs	r2, #1
+
+       3d054:	7858      	ldrb	r0, [r3, #1]
+
+       3d056:	2f00      	cmp	r7, #0
+
+       3d058:	d06c      	beq.n	3d134 <<a href="./ef01c613d567ec78544a6e1750175912.html">enetphy::MdioTja1101::transfer(unsigned long*, bool) const</a>+0x188>
+
+       3d05a:	4629      	mov	r1, r5
+
+       3d05c:	f000 f93a 	bl	3d2d4 <<a href="../../../../../../../libs/bsp/bspOutputManager/src/outputManager/Output.cpp/2c08fa321893ba76c3bcda60607bc7c8.html">bios::Output::set(bios::Output::OutputId, unsigned char, bool)</a>>
+
+       3d060:	2002      	movs	r0, #2
+
+       3d062:	2701      	movs	r7, #1
+
+       3d064:	f000 fdb2 	bl	3dbcc <<a href="../../../../../../../executables/referenceApp/platforms/s32k148evb/bspConfiguration/src/bsp/SystemTimer/SystemTimer.cpp/35425094d4e9dc32f9e47f58106b4135.html">sysDelayUs</a>>
+
+       3d068:	a902      	add	r1, sp, #8
+
+       3d06a:	2024      	movs	r0, #36	@ 0x24
+
+       3d06c:	f88d 700a 	strb.w	r7, [sp, #10]
+
+       3d070:	f7ff fd74 	bl	3cb5c <<a href="../../../../bspIo/src/io/Io.cpp/4d2b35f004d57c9527b81a1790cf7eec.html">bios::Io::setConfiguration(unsigned short, bios::Io::PinConfiguration const&)</a>>
+
+       3d074:	6823      	ldr	r3, [r4, #0]
+
+       3d076:	463a      	mov	r2, r7
+
+       3d078:	4639      	mov	r1, r7
+
+       3d07a:	7858      	ldrb	r0, [r3, #1]
+
+       3d07c:	f000 f92a 	bl	3d2d4 <<a href="../../../../../../../libs/bsp/bspOutputManager/src/outputManager/Output.cpp/2c08fa321893ba76c3bcda60607bc7c8.html">bios::Output::set(bios::Output::OutputId, unsigned char, bool)</a>>
+
+       3d080:	2002      	movs	r0, #2
+
+       3d082:	f000 fda3 	bl	3dbcc <<a href="../../../../../../../executables/referenceApp/platforms/s32k148evb/bspConfiguration/src/bsp/SystemTimer/SystemTimer.cpp/35425094d4e9dc32f9e47f58106b4135.html">sysDelayUs</a>>
+
+       3d086:	6823      	ldr	r3, [r4, #0]
+
+       3d088:	463a      	mov	r2, r7
+
+       3d08a:	7858      	ldrb	r0, [r3, #1]
+
+       3d08c:	4629      	mov	r1, r5
+
+       3d08e:	f000 f921 	bl	3d2d4 <<a href="../../../../../../../libs/bsp/bspOutputManager/src/outputManager/Output.cpp/2c08fa321893ba76c3bcda60607bc7c8.html">bios::Output::set(bios::Output::OutputId, unsigned char, bool)</a>>
+
+       3d092:	2002      	movs	r0, #2
+
+       3d094:	f000 fd9a 	bl	3dbcc <<a href="../../../../../../../executables/referenceApp/platforms/s32k148evb/bspConfiguration/src/bsp/SystemTimer/SystemTimer.cpp/35425094d4e9dc32f9e47f58106b4135.html">sysDelayUs</a>>
+
+       3d098:	6823      	ldr	r3, [r4, #0]
+
+       3d09a:	463a      	mov	r2, r7
+
+       3d09c:	4639      	mov	r1, r7
+
+       3d09e:	7858      	ldrb	r0, [r3, #1]
+
+       3d0a0:	f000 f918 	bl	3d2d4 <<a href="../../../../../../../libs/bsp/bspOutputManager/src/outputManager/Output.cpp/2c08fa321893ba76c3bcda60607bc7c8.html">bios::Output::set(bios::Output::OutputId, unsigned char, bool)</a>>
+
+       3d0a4:	2002      	movs	r0, #2
+
+       3d0a6:	f000 fd91 	bl	3dbcc <<a href="../../../../../../../executables/referenceApp/platforms/s32k148evb/bspConfiguration/src/bsp/SystemTimer/SystemTimer.cpp/35425094d4e9dc32f9e47f58106b4135.html">sysDelayUs</a>>
+
+       3d0aa:	270f      	movs	r7, #15
+
+       3d0ac:	46a8      	mov	r8, r5
+
+       3d0ae:	6823      	ldr	r3, [r4, #0]
+
+       3d0b0:	2201      	movs	r2, #1
+
+       3d0b2:	7858      	ldrb	r0, [r3, #1]
+
+       3d0b4:	2100      	movs	r1, #0
+
+       3d0b6:	f000 f90d 	bl	3d2d4 <<a href="../../../../../../../libs/bsp/bspOutputManager/src/outputManager/Output.cpp/2c08fa321893ba76c3bcda60607bc7c8.html">bios::Output::set(bios::Output::OutputId, unsigned char, bool)</a>>
+
+       3d0ba:	2002      	movs	r0, #2
+
+       3d0bc:	f000 fd86 	bl	3dbcc <<a href="../../../../../../../executables/referenceApp/platforms/s32k148evb/bspConfiguration/src/bsp/SystemTimer/SystemTimer.cpp/35425094d4e9dc32f9e47f58106b4135.html">sysDelayUs</a>>
+
+    _ZNK7enetphy11MdioTja110110getDataPinEv():
+
+       3d0c0:	6823      	ldr	r3, [r4, #0]
+
+       3d0c2:	f10d 0107 	add.w	r1, sp, #7
+
+       3d0c6:	7818      	ldrb	r0, [r3, #0]
+
+       3d0c8:	f88d 8007 	strb.w	r8, [sp, #7]
+
+       3d0cc:	f000 f8e6 	bl	3d29c <<a href="../../../../../../../libs/bsp/bspOutputManager/src/outputManager/Output.cpp/25ea937636825ffe7bc1b973cac53615.html">bios::Output::get(bios::Output::OutputId, bool&)</a>>
+
+       3d0d0:	f89d 3007 	ldrb.w	r3, [sp, #7]
+
+    enetphy::MdioTja1101::transfer(unsigned long*, bool) const():
+
+       3d0d4:	6820      	ldr	r0, [r4, #0]
+
+       3d0d6:	2201      	movs	r2, #1
+
+       3d0d8:	40bb      	lsls	r3, r7
+
+       3d0da:	432b      	orrs	r3, r5
+
+       3d0dc:	4611      	mov	r1, r2
+
+       3d0de:	7840      	ldrb	r0, [r0, #1]
+
+       3d0e0:	b29d      	uxth	r5, r3
+
+       3d0e2:	f000 f8f7 	bl	3d2d4 <<a href="../../../../../../../libs/bsp/bspOutputManager/src/outputManager/Output.cpp/2c08fa321893ba76c3bcda60607bc7c8.html">bios::Output::set(bios::Output::OutputId, unsigned char, bool)</a>>
+
+       3d0e6:	2002      	movs	r0, #2
+
+       3d0e8:	f000 fd70 	bl	3dbcc <<a href="../../../../../../../executables/referenceApp/platforms/s32k148evb/bspConfiguration/src/bsp/SystemTimer/SystemTimer.cpp/35425094d4e9dc32f9e47f58106b4135.html">sysDelayUs</a>>
+
+       3d0ec:	3f01      	subs	r7, #1
+
+       3d0ee:	d2de      	bcs.n	3d0ae <<a href="./ef01c613d567ec78544a6e1750175912.html">enetphy::MdioTja1101::transfer(unsigned long*, bool) const</a>+0x102>
+
+       3d0f0:	2302      	movs	r3, #2
+
+       3d0f2:	a902      	add	r1, sp, #8
+
+       3d0f4:	2024      	movs	r0, #36	@ 0x24
+
+       3d0f6:	f88d 300a 	strb.w	r3, [sp, #10]
+
+       3d0fa:	f7ff fd2f 	bl	3cb5c <<a href="../../../../bspIo/src/io/Io.cpp/4d2b35f004d57c9527b81a1790cf7eec.html">bios::Io::setConfiguration(unsigned short, bios::Io::PinConfiguration const&)</a>>
+
+       3d0fe:	6035      	str	r5, [r6, #0]
+
+       3d100:	6823      	ldr	r3, [r4, #0]
+
+       3d102:	2201      	movs	r2, #1
+
+       3d104:	7858      	ldrb	r0, [r3, #1]
+
+       3d106:	2100      	movs	r1, #0
+
+       3d108:	f000 f8e4 	bl	3d2d4 <<a href="../../../../../../../libs/bsp/bspOutputManager/src/outputManager/Output.cpp/2c08fa321893ba76c3bcda60607bc7c8.html">bios::Output::set(bios::Output::OutputId, unsigned char, bool)</a>>
+
+       3d10c:	6823      	ldr	r3, [r4, #0]
+
+       3d10e:	2201      	movs	r2, #1
+
+       3d110:	4611      	mov	r1, r2
+
+       3d112:	7818      	ldrb	r0, [r3, #0]
+
+       3d114:	f000 f8de 	bl	3d2d4 <<a href="../../../../../../../libs/bsp/bspOutputManager/src/outputManager/Output.cpp/2c08fa321893ba76c3bcda60607bc7c8.html">bios::Output::set(bios::Output::OutputId, unsigned char, bool)</a>>
+
+       3d118:	2002      	movs	r0, #2
+
+       3d11a:	f000 fd57 	bl	3dbcc <<a href="../../../../../../../executables/referenceApp/platforms/s32k148evb/bspConfiguration/src/bsp/SystemTimer/SystemTimer.cpp/35425094d4e9dc32f9e47f58106b4135.html">sysDelayUs</a>>
+
+       3d11e:	2301      	movs	r3, #1
+
+       3d120:	a902      	add	r1, sp, #8
+
+       3d122:	2024      	movs	r0, #36	@ 0x24
+
+       3d124:	f88d 300a 	strb.w	r3, [sp, #10]
+
+       3d128:	f7ff fd18 	bl	3cb5c <<a href="../../../../bspIo/src/io/Io.cpp/4d2b35f004d57c9527b81a1790cf7eec.html">bios::Io::setConfiguration(unsigned short, bios::Io::PinConfiguration const&)</a>>
+
+       3d12c:	2000      	movs	r0, #0
+
+       3d12e:	b004      	add	sp, #16
+
+       3d130:	e8bd 81f0 	ldmia.w	sp!, {r4, r5, r6, r7, r8, pc}
+
+       3d134:	4639      	mov	r1, r7
+
+       3d136:	f000 f8cd 	bl	3d2d4 <<a href="../../../../../../../libs/bsp/bspOutputManager/src/outputManager/Output.cpp/2c08fa321893ba76c3bcda60607bc7c8.html">bios::Output::set(bios::Output::OutputId, unsigned char, bool)</a>>
+
+       3d13a:	6823      	ldr	r3, [r4, #0]
+
+       3d13c:	2201      	movs	r2, #1
+
+       3d13e:	4611      	mov	r1, r2
+
+       3d140:	7818      	ldrb	r0, [r3, #0]
+
+       3d142:	f000 f8c7 	bl	3d2d4 <<a href="../../../../../../../libs/bsp/bspOutputManager/src/outputManager/Output.cpp/2c08fa321893ba76c3bcda60607bc7c8.html">bios::Output::set(bios::Output::OutputId, unsigned char, bool)</a>>
+
+       3d146:	2002      	movs	r0, #2
+
+       3d148:	f000 fd40 	bl	3dbcc <<a href="../../../../../../../executables/referenceApp/platforms/s32k148evb/bspConfiguration/src/bsp/SystemTimer/SystemTimer.cpp/35425094d4e9dc32f9e47f58106b4135.html">sysDelayUs</a>>
+
+       3d14c:	6823      	ldr	r3, [r4, #0]
+
+       3d14e:	2201      	movs	r2, #1
+
+       3d150:	4611      	mov	r1, r2
+
+       3d152:	7858      	ldrb	r0, [r3, #1]
+
+       3d154:	f000 f8be 	bl	3d2d4 <<a href="../../../../../../../libs/bsp/bspOutputManager/src/outputManager/Output.cpp/2c08fa321893ba76c3bcda60607bc7c8.html">bios::Output::set(bios::Output::OutputId, unsigned char, bool)</a>>
+
+       3d158:	2002      	movs	r0, #2
+
+       3d15a:	f000 fd37 	bl	3dbcc <<a href="../../../../../../../executables/referenceApp/platforms/s32k148evb/bspConfiguration/src/bsp/SystemTimer/SystemTimer.cpp/35425094d4e9dc32f9e47f58106b4135.html">sysDelayUs</a>>
+
+       3d15e:	6823      	ldr	r3, [r4, #0]
+
+       3d160:	4639      	mov	r1, r7
+
+       3d162:	7858      	ldrb	r0, [r3, #1]
+
+       3d164:	2201      	movs	r2, #1
+
+       3d166:	f000 f8b5 	bl	3d2d4 <<a href="../../../../../../../libs/bsp/bspOutputManager/src/outputManager/Output.cpp/2c08fa321893ba76c3bcda60607bc7c8.html">bios::Output::set(bios::Output::OutputId, unsigned char, bool)</a>>
+
+       3d16a:	6823      	ldr	r3, [r4, #0]
+
+       3d16c:	4639      	mov	r1, r7
+
+       3d16e:	7818      	ldrb	r0, [r3, #0]
+
+       3d170:	2201      	movs	r2, #1
+
+       3d172:	f000 f8af 	bl	3d2d4 <<a href="../../../../../../../libs/bsp/bspOutputManager/src/outputManager/Output.cpp/2c08fa321893ba76c3bcda60607bc7c8.html">bios::Output::set(bios::Output::OutputId, unsigned char, bool)</a>>
+
+       3d176:	2002      	movs	r0, #2
+
+       3d178:	f000 fd28 	bl	3dbcc <<a href="../../../../../../../executables/referenceApp/platforms/s32k148evb/bspConfiguration/src/bsp/SystemTimer/SystemTimer.cpp/35425094d4e9dc32f9e47f58106b4135.html">sysDelayUs</a>>
+
+       3d17c:	6823      	ldr	r3, [r4, #0]
+
+       3d17e:	2201      	movs	r2, #1
+
+       3d180:	7858      	ldrb	r0, [r3, #1]
+
+       3d182:	4611      	mov	r1, r2
+
+       3d184:	f000 f8a6 	bl	3d2d4 <<a href="../../../../../../../libs/bsp/bspOutputManager/src/outputManager/Output.cpp/2c08fa321893ba76c3bcda60607bc7c8.html">bios::Output::set(bios::Output::OutputId, unsigned char, bool)</a>>
+
+       3d188:	2002      	movs	r0, #2
+
+       3d18a:	f000 fd1f 	bl	3dbcc <<a href="../../../../../../../executables/referenceApp/platforms/s32k148evb/bspConfiguration/src/bsp/SystemTimer/SystemTimer.cpp/35425094d4e9dc32f9e47f58106b4135.html">sysDelayUs</a>>
+
+       3d18e:	8835      	ldrh	r5, [r6, #0]
+
+       3d190:	2710      	movs	r7, #16
+
+       3d192:	6823      	ldr	r3, [r4, #0]
+
+       3d194:	2201      	movs	r2, #1
+
+       3d196:	7858      	ldrb	r0, [r3, #1]
+
+       3d198:	2100      	movs	r1, #0
+
+       3d19a:	f000 f89b 	bl	3d2d4 <<a href="../../../../../../../libs/bsp/bspOutputManager/src/outputManager/Output.cpp/2c08fa321893ba76c3bcda60607bc7c8.html">bios::Output::set(bios::Output::OutputId, unsigned char, bool)</a>>
+
+       3d19e:	6823      	ldr	r3, [r4, #0]
+
+       3d1a0:	0be9      	lsrs	r1, r5, #15
+
+       3d1a2:	7818      	ldrb	r0, [r3, #0]
+
+       3d1a4:	2201      	movs	r2, #1
+
+       3d1a6:	f000 f895 	bl	3d2d4 <<a href="../../../../../../../libs/bsp/bspOutputManager/src/outputManager/Output.cpp/2c08fa321893ba76c3bcda60607bc7c8.html">bios::Output::set(bios::Output::OutputId, unsigned char, bool)</a>>
+
+       3d1aa:	2002      	movs	r0, #2
+
+       3d1ac:	f000 fd0e 	bl	3dbcc <<a href="../../../../../../../executables/referenceApp/platforms/s32k148evb/bspConfiguration/src/bsp/SystemTimer/SystemTimer.cpp/35425094d4e9dc32f9e47f58106b4135.html">sysDelayUs</a>>
+
+       3d1b0:	6823      	ldr	r3, [r4, #0]
+
+       3d1b2:	2201      	movs	r2, #1
+
+       3d1b4:	7858      	ldrb	r0, [r3, #1]
+
+       3d1b6:	4611      	mov	r1, r2
+
+       3d1b8:	f000 f88c 	bl	3d2d4 <<a href="../../../../../../../libs/bsp/bspOutputManager/src/outputManager/Output.cpp/2c08fa321893ba76c3bcda60607bc7c8.html">bios::Output::set(bios::Output::OutputId, unsigned char, bool)</a>>
+
+       3d1bc:	2002      	movs	r0, #2
+
+       3d1be:	f000 fd05 	bl	3dbcc <<a href="../../../../../../../executables/referenceApp/platforms/s32k148evb/bspConfiguration/src/bsp/SystemTimer/SystemTimer.cpp/35425094d4e9dc32f9e47f58106b4135.html">sysDelayUs</a>>
+
+       3d1c2:	1e7b      	subs	r3, r7, #1
+
+       3d1c4:	006d      	lsls	r5, r5, #1
+
+       3d1c6:	f013 07ff 	ands.w	r7, r3, #255	@ 0xff
+
+       3d1ca:	b2ad      	uxth	r5, r5
+
+       3d1cc:	d1e1      	bne.n	3d192 <<a href="./ef01c613d567ec78544a6e1750175912.html">enetphy::MdioTja1101::transfer(unsigned long*, bool) const</a>+0x1e6>
+
+       3d1ce:	e797      	b.n	3d100 <<a href="./ef01c613d567ec78544a6e1750175912.html">enetphy::MdioTja1101::transfer(unsigned long*, bool) const</a>+0x154>
+
+    </pre>
+
+    
+    <pre><a href="./735431b1f23e63069c3761b6410bdf89.html">enetphy::MdioTja1101::miimRead(unsigned char, unsigned char, unsigned short&amp;) (48)</a></pre>
+    
+
+    
+        <h1>Stack Worst-Case Scenarios</h1>
+        
+        <table class="table table-bordered table-hover table-condensed">
+        <thead>
+            <tr>
+                <th rowspan="2">#</th>
+                <th colspan="2" style="text-align: center">Stack</th>
+                <th colspan="2" style="text-align: center">Code</th>
+                <th rowspan="2" width="100%">Name</th>
+            </tr>
+            <tr>
+                <th class="col_size">&sum; = 148</th>
+                <th class="col_size"></th>
+                <th class="col_size">&sum;= 108</th>
+                <th class="col_size"></th>
+            </tr>
+        </thead>
+        <tbody>
+        
+            <tr>
+                <th>1</th>
+                <td class="col_size">
+                    
+                    148
+                    
+                    
+                </td>
+                <td class="col_size">
+            
+                20 
+            
+                </td>
+                <td class="col_size">
+                    
+                </td>
+                <td class="col_size">108</td>
+                <td><a href="../../../../../../../executables/referenceApp/platforms/s32k148evb/bspConfiguration/src/bsp/SystemTimer/SystemTimer.cpp/35425094d4e9dc32f9e47f58106b4135.html" class="icon-function">sysDelayUs</a></td>
+            </tr>
+        
+        </tbody>
+        
+        <tfoot>
+            <tr>
+                <th></th>
+                <th class="col_size">128
+                </th>
+                <th></th>
+                <th></th>
+                <th></th>
+                <th></th>
+            </tr>
+        </tfoot>
+        
+    </table>
+        
+        
+        <table class="table table-bordered table-hover table-condensed">
+        <thead>
+            <tr>
+                <th rowspan="2">#</th>
+                <th colspan="2" style="text-align: center">Stack</th>
+                <th colspan="2" style="text-align: center">Code</th>
+                <th rowspan="2" width="100%">Name</th>
+            </tr>
+            <tr>
+                <th class="col_size">&sum; = 128</th>
+                <th class="col_size"></th>
+                <th class="col_size">&sum;= 984</th>
+                <th class="col_size"></th>
+            </tr>
+        </thead>
+        <tbody>
+        
+            <tr>
+                <th>1</th>
+                <td class="col_size">
+                    
+                    128
+                    
+                    
+                </td>
+                <td class="col_size">
+            
+                40 
+            
+                </td>
+                <td class="col_size">
+                    
+                    
+                    984
+                    
+                    
+                </td>
+                <td class="col_size">548</td>
+                <td><a href="./ef01c613d567ec78544a6e1750175912.html" class="icon-function">enetphy::MdioTja1101::transfer(unsigned long*, bool) const</a></td>
+            </tr>
+        
+            <tr>
+                <th>2</th>
+                <td class="col_size">
+                    
+                    88
+                    
+                    
+                </td>
+                <td class="col_size">
+            
+                24 
+            
+                </td>
+                <td class="col_size">
+                    
+                    
+                    436
+                    
+                    
+                </td>
+                <td class="col_size">48</td>
+                <td><a href="./735431b1f23e63069c3761b6410bdf89.html" class="icon-function">enetphy::MdioTja1101::miimRead(unsigned char, unsigned char, unsigned short&amp;)</a></td>
+            </tr>
+        
+            <tr>
+                <th>3</th>
+                <td class="col_size">
+                    
+                    64
+                    
+                    
+                </td>
+                <td class="col_size">
+            
+                24 
+            
+                </td>
+                <td class="col_size">
+                    
+                    
+                    388
+                    
+                    
+                </td>
+                <td class="col_size">156</td>
+                <td><a href="../../phy/Tja1101.cpp/7c1eb7a473dce6485ad67909700355d1.html" class="icon-function">enetphy::Tja1101::isLinkUp()</a></td>
+            </tr>
+        
+            <tr>
+                <th>4</th>
+                <td class="col_size">
+                    
+                    40
+                    
+                    
+                </td>
+                <td class="col_size">
+            
+                8 
+            
+                </td>
+                <td class="col_size">
+                    
+                    
+                    232
+                    
+                    
+                </td>
+                <td class="col_size">32</td>
+                <td><a href="../../phy/Tja1101.cpp/2ac1e3dfbe51be7094a3f0ff0a04757f.html" class="icon-function">enetphy::Tja1101::start()</a></td>
+            </tr>
+        
+            <tr>
+                <th>5</th>
+                <td class="col_size">
+                </td>
+                <td class="col_size">
+            
+                32 
+            
+                </td>
+                <td class="col_size">
+                    
+                </td>
+                <td class="col_size">200</td>
+                <td><a href="../../phy/Tja1101Tester.cpp/23f1eca3a55db5d02b04e61c9d013fc1.html" class="icon-function">enetphy::Tja1101Tester::executeCommand(util::command::CommandContext&amp;, unsigned char)</a></td>
+            </tr>
+        
+        </tbody>
+        
+    </table>
+        
+    
+
+
+        </div>
+    <div id="page-footer">
+        <hr>
+        
+            brought to you with 💖
+            by <a href="https://twitter.com/hbehrens">Heiko Behrens</a>
+            <span class="secondary">– MIT license, copyright © 2014-2026</span>
+        
+    </div>
+    </div>
+</body>
+</html>
