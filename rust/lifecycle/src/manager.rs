@@ -7,7 +7,8 @@
 use core::cell::Cell;
 
 use openbsw_async::{CONTEXT_INVALID, ContextType, Lock, QueueNode, Runnable};
-use openbsw_util::{log_debug, log_info};
+use openbsw_util::log_debug;
+use openbsw_util::logger::Level;
 
 use crate::LIFECYCLE;
 use crate::component::{LifecycleComponent, LifecycleComponentCallback, Transition};
@@ -156,7 +157,7 @@ pub struct LifecycleManager<
     level_count: Cell<u8>,
     init_level_count: Cell<u8>,
     current_level: Cell<u8>,
-    next_level: Cell<u8>,
+    target_level: Cell<u8>,
     node: QueueNode<dyn Runnable>,
     _lock: core::marker::PhantomData<fn() -> L>,
 }
@@ -204,7 +205,7 @@ impl<const COMPONENTS: usize, const LEVELS: usize, const PER_LEVEL: usize, L: Lo
             level_count: Cell::new(0),
             init_level_count: Cell::new(0),
             current_level: Cell::new(0),
-            next_level: Cell::new(0),
+            target_level: Cell::new(0),
             node: QueueNode::new(),
             _lock: core::marker::PhantomData,
         }
@@ -271,7 +272,7 @@ impl<const COMPONENTS: usize, const LEVELS: usize, const PER_LEVEL: usize, L: Lo
     /// Transition to `level`: initialize and run every level up to it, or shut down the
     /// levels above it in descending order. A component is initialized at most once.
     pub fn transition_to_level(&'static self, level: u8) {
-        self.next_level.set(if usize::from(level) < Self::LEVEL_SLOTS {
+        self.target_level.set(if usize::from(level) < Self::LEVEL_SLOTS {
             level
         } else {
             (Self::LEVEL_SLOTS - 1) as u8
@@ -320,16 +321,16 @@ impl<const COMPONENTS: usize, const LEVELS: usize, const PER_LEVEL: usize, L: Lo
     /// `LifecycleManager::execute`.
     fn run_transition(&'static self) {
         if !self.check_level_transition_done()
-            || (self.current_level.get() == self.next_level.get()
-                && self.init_level_count.get() >= self.next_level.get())
+            || (self.current_level.get() == self.target_level.get()
+                && self.init_level_count.get() >= self.target_level.get())
         {
             return;
         }
-        if self.next_level.get() < self.current_level.get() {
+        if self.target_level.get() < self.current_level.get() {
             self.transition_level.set(self.current_level.get());
             self.current_level.set(self.current_level.get() - 1);
             self.transition.set(Transition::Shutdown);
-        } else if self.init_level_count.get() < self.next_level.get()
+        } else if self.init_level_count.get() < self.target_level.get()
             && self.init_level_count.get() == self.current_level.get()
         {
             self.init_level_count.set(self.init_level_count.get() + 1);
@@ -344,7 +345,7 @@ impl<const COMPONENTS: usize, const LEVELS: usize, const PER_LEVEL: usize, L: Lo
         self.transition_start_timestamp.set((self.get_timestamp)());
         let transition = self.transition.get();
         let level = self.transition_level.get();
-        log_info!(LIFECYCLE, b"%s level %d", transition.as_str(), level);
+        log_debug!(LIFECYCLE, b"%s level %d", transition.as_str(), level);
         let first = self.level_index(usize::from(level) - 1);
         let end = self.level_index(usize::from(level));
         for component_index in first..end {
@@ -363,7 +364,7 @@ impl<const COMPONENTS: usize, const LEVELS: usize, const PER_LEVEL: usize, L: Lo
             if context == CONTEXT_INVALID {
                 context = self.transition_context;
             }
-            log_info!(LIFECYCLE, b"%s %s", transition.as_str(), info.name.get());
+            log_debug!(LIFECYCLE, b"%s %s", transition.as_str(), info.name.get());
             openbsw_async::execute(context, executor);
         }
         if self.executor_count.get() == 0 {
@@ -382,11 +383,23 @@ impl<const COMPONENTS: usize, const LEVELS: usize, const PER_LEVEL: usize, L: Lo
             return false;
         }
         self.is_transition_pending.set(false);
-        log_debug!(
+        // A level with components, and the last step of a run or shutdown, complete at
+        // INFO; other empty levels at DEBUG.
+        let is_final_transition = self.transition.get() != Transition::Init
+            && self.current_level.get() == self.target_level.get();
+        let level = if self.executor_count.get() == 0 && !is_final_transition {
+            Level::Debug
+        } else {
+            Level::Info
+        };
+        openbsw_util::log!(
             LIFECYCLE,
-            b"%s level %d done",
+            level,
+            b"%s level %u done current=%u target=%u",
             self.transition.get().as_str(),
-            self.transition_level.get()
+            self.transition_level.get(),
+            self.current_level.get(),
+            self.target_level.get()
         );
         self.executor_count.set(0);
         if self.transition.get() != Transition::Init {
@@ -801,15 +814,21 @@ mod tests {
             &["sysadmin"],
             &["demo"],
         ];
-        for (level, names) in names_by_level.iter().enumerate() {
-            for transition in ["Initialize", "Run"] {
-                expected.push(std::format!("LIFECYCLE: INFO: {transition} level {}", level + 1));
+        for (index, names) in names_by_level.iter().enumerate() {
+            let level = index + 1;
+            // The current level is the one below while a level initializes, and the level
+            // itself once it runs.
+            for (transition, current) in [("Initialize", level - 1), ("Run", level)] {
+                expected.push(std::format!("LIFECYCLE: DEBUG: {transition} level {level}"));
                 for name in names.iter() {
-                    expected.push(std::format!("LIFECYCLE: INFO: {transition} {name}"));
+                    expected.push(std::format!("LIFECYCLE: DEBUG: {transition} {name}"));
                     expected.push(std::format!("LIFECYCLE: DEBUG: {transition} {name} done"));
                 }
-                expected
-                    .push(std::format!("LIFECYCLE: DEBUG: {transition} level {} done", level + 1));
+                // Only a level with components completes at INFO on the way up.
+                let severity = if names.is_empty() { "DEBUG" } else { "INFO" };
+                expected.push(std::format!(
+                    "LIFECYCLE: {severity}: {transition} level {level} done current={current} target=8"
+                ));
             }
         }
         assert_eq!(lines, expected);
