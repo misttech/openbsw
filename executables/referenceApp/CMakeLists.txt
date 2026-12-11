@@ -14,6 +14,8 @@ elseif (BUILD_TARGET_RTOS STREQUAL "THREADX")
     add_library(asyncPlatform ALIAS asyncThreadX)
     add_library(osRtos ALIAS threadX)
     add_library(asyncRtosImpl ALIAS asyncThreadXImpl)
+elseif (BUILD_TARGET_RTOS STREQUAL "CHERIOT")
+    add_library(asyncPlatform ALIAS asyncCheriot)
 endif ()
 
 add_subdirectory(middlewareConfiguration)
