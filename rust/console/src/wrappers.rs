@@ -63,6 +63,9 @@ pub struct AsyncCommandWrapper {
     context: ContextType,
     arguments: [Cell<u8>; LINE_CAPACITY],
     argument_length: Cell<usize>,
+    // Whether the line came with an output stream: `help` walks the tree without one,
+    // and the C++ then runs the command without one too.
+    has_output: Cell<bool>,
     command_node: CommandNode,
     runnable_node: QueueNode<dyn Runnable>,
 }
@@ -87,6 +90,7 @@ impl AsyncCommandWrapper {
             context,
             arguments: [const { Cell::new(0) }; LINE_CAPACITY],
             argument_length: Cell::new(0),
+            has_output: Cell::new(false),
             command_node: CommandNode::new(),
             runnable_node: QueueNode::new(),
         }
@@ -102,8 +106,9 @@ impl Command for AsyncCommandWrapper {
     fn execute<'a>(
         &self,
         arguments: &'a [u8],
-        _shared: Option<&mut dyn SharedOutputStream>,
+        shared: Option<&mut dyn SharedOutputStream>,
     ) -> ExecuteResult<'a> {
+        self.has_output.set(shared.is_some());
         let length = arguments.len().min(LINE_CAPACITY);
         for (cell, &byte) in self.arguments.iter().zip(arguments) {
             cell.set(byte);
@@ -129,7 +134,7 @@ impl Runnable for AsyncCommandWrapper {
         for (byte, cell) in arguments.iter_mut().zip(self.arguments.iter()) {
             *byte = cell.get();
         }
-        let result = match self.console.current_output() {
+        let result = match self.console.current_output().filter(|_| self.has_output.get()) {
             Some(output) => {
                 self.command.execute(&arguments[..length], Some(&mut ConsoleOutputRef(output)))
             }
