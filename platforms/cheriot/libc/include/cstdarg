@@ -1,0 +1,12 @@
+// Copyright 2026 Mist Tecnologia LTDA. All rights reserved.
+
+// <cstdarg>, which CHERIoT RTOS's libc++ leaves out, over its C <stdarg.h>.
+
+#pragma once
+
+#include <stdarg.h>
+
+namespace std
+{
+using ::va_list;
+} // namespace std
