@@ -50,10 +50,8 @@ fn execute_command(
         ID_REBOOT | ID_POWEROFF => transition_to_level(0),
         GO_TO_LEVEL => {
             let level = context.scan_int_token::<u8>();
-            if level <= level_count {
+            if context.check(level <= level_count, CommandResult::BadValue) && context.check_eol() {
                 transition_to_level(level);
-            } else {
-                context.check(false, CommandResult::BadValue);
             }
         }
         ID_UDEF | ID_PABT | ID_DABT => {}
@@ -95,6 +93,13 @@ mod tests {
     #[test]
     fn level_rejects_a_level_past_the_last_one() {
         assert_eq!(run(GO_TO_LEVEL, b"10"), (Vec::new(), CommandResult::BadValue));
+    }
+
+    #[test]
+    fn level_rejects_a_missing_level_and_a_trailing_token() {
+        assert_eq!(run(GO_TO_LEVEL, b"").0, Vec::new());
+        assert_ne!(run(GO_TO_LEVEL, b"").1, CommandResult::Ok);
+        assert_eq!(run(GO_TO_LEVEL, b"5 6"), (Vec::new(), CommandResult::UnexpectedToken));
     }
 
     #[test]
