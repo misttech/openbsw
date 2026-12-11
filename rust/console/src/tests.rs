@@ -20,6 +20,11 @@ use crate::{AsyncCommandWrapper, AsyncConsole, StdioConsoleInput, SyncCommandWra
 /// one at a time.
 static SERIAL: Mutex<()> = Mutex::new(());
 
+// A test that panics on purpose poisons the lock; the next test still runs alone.
+fn serial() -> std::sync::MutexGuard<'static, ()> {
+    SERIAL.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
 static MOCK_ASYNC: MockAsync<2> = MockAsync::new([b"main" as &[u8], b"idle"]);
 static CONSOLE: AsyncConsole = AsyncConsole::new(&CONSOLE);
 
@@ -75,7 +80,7 @@ const LINE_RUNS: usize = 200;
 
 #[test]
 fn echoes_edits_and_prompts() {
-    let _serial = SERIAL.lock().unwrap();
+    let _serial = serial();
     let stdio = console();
     let input = input(stdio);
     // Printable bytes are echoed; a backspace erases; an empty line prints the prompt.
@@ -100,7 +105,7 @@ fn echoes_edits_and_prompts() {
 // typed byte clears, as the C++ does.
 #[test]
 fn an_idle_poll_keeps_a_full_line() {
-    let _serial = SERIAL.lock().unwrap();
+    let _serial = serial();
     let stdio = console();
     let input = input(stdio);
     stdio.type_in(&[b'a'; LINE_CAPACITY]);
@@ -115,7 +120,7 @@ fn an_idle_poll_keeps_a_full_line() {
 
 #[test]
 fn sync_command_answers_at_once() {
-    let _serial = SERIAL.lock().unwrap();
+    let _serial = serial();
     let stdio = console();
     let input = input(stdio);
     stdio.type_in(b"sync now\r");
@@ -134,7 +139,7 @@ fn sync_command_answers_at_once() {
 
 #[test]
 fn async_command_runs_on_its_context_and_suspends_the_input() {
-    let _serial = SERIAL.lock().unwrap();
+    let _serial = serial();
     let stdio = console();
     let input = input(stdio);
     stdio.type_in(b"demo hello\rnext\r");
@@ -161,11 +166,36 @@ fn async_command_runs_on_its_context_and_suspends_the_input() {
 
 #[test]
 fn a_shut_down_input_drops_lines() {
-    let _serial = SERIAL.lock().unwrap();
+    let _serial = serial();
     let stdio = console();
     let input = input(stdio);
     input.shutdown();
     stdio.type_in(b"sync now\r");
     run_until_idle(input);
     assert_eq!(stdio.take_output(), b"sync now\r\n\r\n> ");
+}
+
+// `help` walks the tree by executing each word without an output stream. Reaching a
+// wrapper runs the wrapped command as well, and both report the line done: the C++ calls
+// an empty delegate the second time and fails an ETL_ASSERT, and so does the port.
+#[test]
+#[should_panic(expected = "reported processed twice")]
+fn help_through_a_sync_wrapper_reports_the_line_twice() {
+    let _serial = serial();
+    let stdio = console();
+    let input = input(stdio);
+    stdio.type_in(b"help sync now\r");
+    run_until_idle(input);
+}
+
+#[test]
+#[should_panic(expected = "reported processed twice")]
+fn help_through_an_async_wrapper_runs_it_without_output_and_reports_twice() {
+    let _serial = serial();
+    let stdio = console();
+    let input = input(stdio);
+    stdio.type_in(b"help demo hello\r");
+    run_until_idle(input);
+    assert_eq!(stdio.take_output(), b"help demo hello\r\n ok\r\n\r\n> ");
+    MOCK_ASYNC.run_runnables(1);
 }
