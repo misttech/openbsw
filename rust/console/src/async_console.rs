@@ -105,9 +105,12 @@ impl AsyncConsole {
                 }
             });
         }
-        if let Some(on_line_processed) = self.on_line_processed.take() {
-            on_line_processed.on_line_processed();
-        }
+        // The C++ calls an empty `etl::delegate` here when a line is reported done twice
+        // (`help` reaching a wrapped command does that), which fails an ETL_ASSERT.
+        let Some(on_line_processed) = self.on_line_processed.take() else {
+            panic!("a console line was reported processed twice");
+        };
+        on_line_processed.on_line_processed();
     }
 }
 
