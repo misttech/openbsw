@@ -26,9 +26,9 @@ Tester addressing
 -----------------
 
 With ``PLATFORM_SUPPORT_OBD_UDS_ADDRESSING`` enabled, the DoCAN channel uses ISO 15765-4
-OBD-style tester addressing (0x7E0 request / 0x7E8 response, logical address 0x0600), so
-standard UDS tester tools work without a custom channel configuration. Platforms without
-the option keep the default example addressing.
+OBD-style tester addressing (0x7E0 request / 0x7E8 response), so standard UDS tester tools
+work without a custom channel configuration. Platforms without the option keep the default
+example addressing.
 
 Programming session
 -------------------
