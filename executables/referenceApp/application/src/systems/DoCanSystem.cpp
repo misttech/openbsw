@@ -43,20 +43,13 @@ using ExtendedAddressingFilterType = ::docan::DoCanExtendedAddressingFilter<Data
 using RangeExtendedAddressingFilterType
     = ::docan::DoCanRangeExtendedAddressingFilter<DataLinkLayerType>;
 
-// PLATFORM_SUPPORT_OBD_UDS_ADDRESSING and PLATFORM_SUPPORT_PROGRAMMING_SESSION
-// are platform options (see the platforms' Options.cmake).
-// PLATFORM_SUPPORT_OBD_UDS_ADDRESSING switches the DoCAN channel to the
-// ISO 15765-4 OBD tester addressing (0x7E0 request / 0x7E8 response, logical
-// address 0x0600 in appConfig.h) so off-the-shelf UDS tester tools talk to the
-// board without a custom channel configuration. Platforms without the option
-// keep the original example addressing. PLATFORM_SUPPORT_PROGRAMMING_SESSION
-// adds an application-level UDS programming session (see
-// udsConfiguration/src/uds/session/DiagSession.cpp) that keeps the UDS
-// dispatcher alive instead of handing over to a bootloader.
+// Normal addressing uses the ISO 15765-4 OBD identifiers from DoCanConfig.h (0x7DF functional,
+// 0x7E0 request / 0x7E8 response), with or without PLATFORM_SUPPORT_OBD_UDS_ADDRESSING, so
+// off-the-shelf UDS tester tools talk to the board without a custom channel configuration.
+// PLATFORM_SUPPORT_PROGRAMMING_SESSION adds an application-level UDS programming session (see
+// udsConfiguration/src/uds/session/DiagSession.cpp) that keeps the UDS dispatcher alive instead
+// of handing over to a bootloader.
 NormalAddressingFilterType::AddressEntryType const NORMAL_ADDRESSING_ADDRESSES[]
-#ifdef PLATFORM_SUPPORT_OBD_UDS_ADDRESSING
-    = {{0x7E0U, 0x7E8U, 0x7E8U, LOGICAL_ADDRESS, 0, 0}};
-#else
     = {{::can::CanId::Base<config::NORMAL_ADDRESSING_FUNCTIONAL_CAN_ID>::value,
         // ISO 15765-2 forbids multi-frame requests to a functional (broadcast) target, so this
         // entry deliberately reports an invalid transmission address rather than the real
@@ -75,7 +68,6 @@ NormalAddressingFilterType::AddressEntryType const NORMAL_ADDRESSING_ADDRESSES[]
         LOGICAL_ADDRESS,
         0,
         0}};
-#endif
 
 // mapping of each participant's raw CAN identifier to its own transport address, as needed by
 // DoCanExtendedAddressingFilter. Entries must be ordered ascending by CAN identifier (duplicates
