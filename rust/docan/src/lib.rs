@@ -56,6 +56,7 @@ pub use common::{
     FrameType, INVALID_ADDRESS, JobHandle, MessageSize, TransportAddressPair,
 };
 pub use layer::{DoCanTransportLayer, DoCanTransportLayerConfig, DoCanTransportLayerContainer};
+pub use receiver::ReceiverPool;
 pub use transceiver::{FrameReceiver, PhysicalCanTransceiver, PhysicalTransceiver, TickGenerator};
 
 /// The `DOCAN` logger component (`DoCanLogger.h`).

@@ -14,7 +14,7 @@ use openbsw_docan::DOCAN;
 use openbsw_lifecycle::LIFECYCLE;
 use openbsw_logger::{
     BufferedLoggerOutput, ComponentConfig, ComponentMapping, DefaultLoggerCommand,
-    DefaultLoggerTime, LoggerComposition, MappingInfo,
+    DefaultLoggerTime, EntryStorage, LoggerComposition, MappingInfo,
 };
 use openbsw_transport::TPROUTER;
 use openbsw_uds::UDS;
@@ -71,8 +71,10 @@ static MAPPING: ComponentMapping<COMPONENT_COUNT> =
 static CONFIG: ComponentConfig<COMPONENT_COUNT> = ComponentConfig::new(&MAPPING);
 static TIME: DefaultLoggerTime = DefaultLoggerTime::new(&system_time_ns, b"%u");
 /// `loggerIntegration/Config.h`: 8 KB of entries of at most 128 bytes.
+// The entries' bytes, apart from the output so that they take no flash (see EntryStorage).
+static ENTRY_STORAGE: EntryStorage<8192> = EntryStorage::new();
 static BUFFERED: BufferedLoggerOutput<8192, 128, LockType> =
-    BufferedLoggerOutput::new(&MAPPING, &TIME);
+    BufferedLoggerOutput::new(&MAPPING, &TIME, &ENTRY_STORAGE);
 static STDIO: Stm32Stdio = Stm32Stdio;
 static COMPOSITION: LoggerComposition =
     LoggerComposition::new(&BUFFERED, &BUFFERED, &TIME, b"RefApp", &STDIO);

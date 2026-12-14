@@ -7,9 +7,13 @@
 use openbsw_async::ContextType;
 use openbsw_async_freertos::LockType;
 use openbsw_lifecycle::{ComponentBase, LifecycleComponent};
-use openbsw_transport::{RouterConfig, TransportLayer, TransportRouterSimple};
+use openbsw_transport::{RouterBuffers, RouterConfig, TransportLayer, TransportRouterSimple};
 
 use crate::config::{busid, transport_configuration};
+
+/// The router's message bytes, apart from it so that they take no flash (see
+/// `RouterBuffers`).
+static ROUTER_BUFFERS: RouterBuffers = RouterBuffers::new();
 
 /// The transport component.
 pub struct TransportSystem {
@@ -40,6 +44,7 @@ impl TransportSystem {
                     convert_2byte_address_to_1byte:
                         transport_configuration::convert_2byte_address_to_1byte,
                 },
+                &ROUTER_BUFFERS,
             ),
         }
     }

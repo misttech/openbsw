@@ -44,7 +44,7 @@ pub use command::DefaultLoggerCommand;
 pub use composition::LoggerComposition;
 pub use config::ComponentConfig;
 pub use console_output::ConsoleEntryOutput;
-pub use entry_buffer::{EntryBuffer, EntryRef};
+pub use entry_buffer::{EntryBuffer, EntryRef, EntryStorage};
 pub use entry_serializer::{EntryReader, OnEntry, deserialize, serialize};
 pub use formatter::{ConsoleEntryFormatter, EntryFormatter};
 pub use mapping::{ComponentMapping, MappingInfo};

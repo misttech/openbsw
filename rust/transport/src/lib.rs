@@ -42,7 +42,7 @@ pub use message::{
     ProviderErrorCode, ReceiveResult, TransportMessage, TransportMessageListener,
     TransportMessageProcessedListener, TransportMessageProvider, TransportMessageProvidingListener,
 };
-pub use router::{RouterConfig, TransportRouterSimple};
+pub use router::{RouterBuffers, RouterConfig, TransportRouterSimple};
 
 /// The `TRANSPORT` logger component (`TransportLogger.h`).
 pub static TRANSPORT: LoggerComponent = LoggerComponent::new();

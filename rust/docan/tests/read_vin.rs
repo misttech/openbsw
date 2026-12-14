@@ -18,7 +18,7 @@ use openbsw_docan::{
     AddressEntry, Addressing, DoCanParameters, DoCanTransportLayer, DoCanTransportLayerConfig,
     ExtendedAddressEntry, ExtendedAddressing, ExtendedAddressingFilter, FlowStatus, FrameCodec,
     NormalAddressing, NormalAddressingFilter, NormalFixedAddressing, NormalFixedAddressingFilter,
-    PhysicalCanTransceiver, RangeExtendedAddressingFilter, TickGenerator,
+    PhysicalCanTransceiver, RangeExtendedAddressingFilter, ReceiverPool, TickGenerator,
 };
 use openbsw_timer::NoLock;
 use openbsw_transport::{LayerErrorCode, ProcessingResult, TransportLayer};
@@ -185,8 +185,9 @@ macro_rules! wiring {
         static CAN: FakeCanTransceiver = FakeCanTransceiver::new(BUS_ID);
         static TRANSCEIVER: PhysicalCanTransceiver<$a> =
             PhysicalCanTransceiver::new(&TRANSCEIVER, &CAN, &FILTER, &FILTER);
+        static RECEIVERS: ReceiverPool<1> = ReceiverPool::new();
         static CONFIG: DoCanTransportLayerConfig<1, 1> =
-            DoCanTransportLayerConfig::new(&PARAMETERS);
+            DoCanTransportLayerConfig::new(&PARAMETERS, &RECEIVERS);
         static LAYER: DoCanTransportLayer<NoLock> = DoCanTransportLayer::new(
             &LAYER,
             BUS_ID,

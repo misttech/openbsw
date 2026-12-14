@@ -9,7 +9,7 @@ use openbsw_timer::Lock;
 use openbsw_util::format::{Arg, ArgumentReader};
 use openbsw_util::logger::{ComponentInfo, ComponentMapping, LevelInfo, LoggerOutput};
 
-use crate::entry_buffer::{EntryBuffer, EntryRef};
+use crate::entry_buffer::{EntryBuffer, EntryRef, EntryStorage};
 use crate::entry_serializer::{deserialize, serialize};
 use crate::time::LoggerTime;
 
@@ -48,8 +48,9 @@ impl<const SIZE: usize, const MAX_ENTRY: usize, L: Lock> BufferedLoggerOutput<SI
     pub const fn new(
         mapping: &'static dyn ComponentMapping,
         time: &'static dyn LoggerTime,
+        storage: &'static EntryStorage<SIZE>,
     ) -> Self {
-        Self { mapping, time, entries: EntryBuffer::new(), _lock: core::marker::PhantomData }
+        Self { mapping, time, entries: EntryBuffer::new(storage), _lock: core::marker::PhantomData }
     }
 }
 
@@ -125,6 +126,7 @@ mod tests {
     use openbsw_util::format::StringWriter;
     use openbsw_util::logger::Level;
     use openbsw_util::stream::StringBufferOutputStream;
+    use std::boxed::Box;
     use std::cell::RefCell;
     use std::string::String;
     use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
@@ -189,7 +191,7 @@ mod tests {
         let _serial = SERIAL.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         let _ = (&MAP2, &MAP3);
         let cut: BufferedLoggerOutput<4096, 128, CountingLock> =
-            BufferedLoggerOutput::new(&MAPPING, &TIME);
+            BufferedLoggerOutput::new(&MAPPING, &TIME, Box::leak(Box::new(EntryStorage::new())));
         let recorder = Recorder(RefCell::new(String::new()));
         LOCKS.store(0, Ordering::Relaxed);
         NOW_NS.store(2348 * 1_000_000, Ordering::Relaxed);
@@ -215,7 +217,7 @@ mod tests {
     fn long_messages_are_cut() {
         let _serial = SERIAL.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         let cut: BufferedLoggerOutput<20, 16, CountingLock> =
-            BufferedLoggerOutput::new(&MAPPING, &TIME);
+            BufferedLoggerOutput::new(&MAPPING, &TIME, Box::leak(Box::new(EntryStorage::new())));
         let recorder = Recorder(RefCell::new(String::new()));
         NOW_NS.store(2348 * 1_000_000, Ordering::Relaxed);
         cut.log_output(
