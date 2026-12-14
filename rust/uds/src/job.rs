@@ -441,9 +441,22 @@ pub fn compare(data1: Option<&[u8]>, data2: Option<&[u8]>, length: usize) -> boo
     }
 }
 
+/// A job as a trait object, which a provided method cannot make of `self` on its own;
+/// every `DiagJob` is one through the blanket implementation.
+pub trait AsDiagJob {
+    /// `self` as a `DiagJob` trait object.
+    fn as_diag_job(&'static self) -> &'static dyn DiagJob;
+}
+
+impl<T: DiagJob> AsDiagJob for T {
+    fn as_diag_job(&'static self) -> &'static dyn DiagJob {
+        self
+    }
+}
+
 /// A diagnostic job: the port of `AbstractDiagJob`. The required methods are what a C++
 /// subclass overrides; the provided ones are the base class.
-pub trait DiagJob: Sync {
+pub trait DiagJob: Sync + AsDiagJob {
     /// The job's base data.
     fn base(&self) -> &JobBase;
 
@@ -482,69 +495,81 @@ pub trait DiagJob: Sync {
 
     /// Run `request` through this job (`AbstractDiagJob::execute`): verify it, check the
     /// session, the tester, the lengths, then process it.
+    ///
+    /// The body is one function for every job, as the C++ base class has one: a provided
+    /// method's body would be compiled again for each of the jobs.
     fn execute(
         &'static self,
         connection: &'static IncomingDiagConnection,
         request: Request<'_>,
     ) -> DiagReturnCode {
-        let base = self.base();
-        let manager = self.session_manager();
-        let mut status = self.verify(request);
-        let root = diag_job_root();
-        if status == DiagReturnCode::Ok {
-            if !base.allowed_sessions.matches(manager.active_session()) {
-                base.accept_job(manager, connection, request);
-                return DiagReturnCode::IsoRequestOutOfRange;
-            }
-            if !self.authenticator().is_authenticated(connection.source_address()) {
-                base.accept_job(manager, connection, request);
-                return self.authenticator().not_authenticated_return_code();
-            }
-            if let Some(root) = root {
-                let vsistat = root.verify_supplier_indication(request);
-                if vsistat != DiagReturnCode::Ok {
-                    base.accept_job(manager, connection, request);
-                    return vsistat;
-                }
-            }
-            let own = usize::from(base.request_length) - usize::from(base.prefix_length);
-            if base.request_payload_length != VARIABLE_REQUEST_LENGTH {
-                let payload_length = request.len().wrapping_sub(own);
-                if payload_length != usize::from(base.request_payload_length) {
-                    base.accept_job(manager, connection, request);
-                    return DiagReturnCode::IsoInvalidFormat;
-                }
-            }
-            for _ in 0..own {
-                connection.add_identifier();
-            }
-            if base.response_length != VARIABLE_RESPONSE_LENGTH
-                && connection.maximum_response_length() < u16::from(base.response_length)
-            {
-                base.accept_job(manager, connection, request);
-                return DiagReturnCode::IsoResponseTooLong;
-            }
-            let rest = &request[own.min(request.len())..];
-            base.check_suppress_positive_response_bit(connection, rest);
-            base.accept_job(manager, connection, rest);
-            log_debug!(UDS, b"Process diag job 0x%X", base.request_id());
-            return self.process(connection, rest);
-        }
-        if status != DiagReturnCode::NotResponsible {
-            if let Some(root) = root
-                && status != DiagReturnCode::IsoServiceNotSupported
-                && status != DiagReturnCode::IsoServiceNotSupportedInActiveSession
-                && status != DiagReturnCode::IsoSecurityAccessDenied
-            {
-                let vsistat = root.verify_supplier_indication(request);
-                if vsistat != DiagReturnCode::Ok {
-                    status = vsistat;
-                }
-            }
-            let _ = manager.accepted_job(connection, base, request);
-        }
-        status
+        execute_job(self.as_diag_job(), connection, request)
     }
+}
+
+/// The body of [`DiagJob::execute`] for `job`.
+fn execute_job(
+    job: &'static dyn DiagJob,
+    connection: &'static IncomingDiagConnection,
+    request: Request<'_>,
+) -> DiagReturnCode {
+    let base = job.base();
+    let manager = job.session_manager();
+    let mut status = job.verify(request);
+    let root = diag_job_root();
+    if status == DiagReturnCode::Ok {
+        if !base.allowed_sessions.matches(manager.active_session()) {
+            base.accept_job(manager, connection, request);
+            return DiagReturnCode::IsoRequestOutOfRange;
+        }
+        if !job.authenticator().is_authenticated(connection.source_address()) {
+            base.accept_job(manager, connection, request);
+            return job.authenticator().not_authenticated_return_code();
+        }
+        if let Some(root) = root {
+            let vsistat = root.verify_supplier_indication(request);
+            if vsistat != DiagReturnCode::Ok {
+                base.accept_job(manager, connection, request);
+                return vsistat;
+            }
+        }
+        let own = usize::from(base.request_length) - usize::from(base.prefix_length);
+        if base.request_payload_length != VARIABLE_REQUEST_LENGTH {
+            let payload_length = request.len().wrapping_sub(own);
+            if payload_length != usize::from(base.request_payload_length) {
+                base.accept_job(manager, connection, request);
+                return DiagReturnCode::IsoInvalidFormat;
+            }
+        }
+        for _ in 0..own {
+            connection.add_identifier();
+        }
+        if base.response_length != VARIABLE_RESPONSE_LENGTH
+            && connection.maximum_response_length() < u16::from(base.response_length)
+        {
+            base.accept_job(manager, connection, request);
+            return DiagReturnCode::IsoResponseTooLong;
+        }
+        let rest = &request[own.min(request.len())..];
+        base.check_suppress_positive_response_bit(connection, rest);
+        base.accept_job(manager, connection, rest);
+        log_debug!(UDS, b"Process diag job 0x%X", base.request_id());
+        return job.process(connection, rest);
+    }
+    if status != DiagReturnCode::NotResponsible {
+        if let Some(root) = root
+            && status != DiagReturnCode::IsoServiceNotSupported
+            && status != DiagReturnCode::IsoServiceNotSupportedInActiveSession
+            && status != DiagReturnCode::IsoSecurityAccessDenied
+        {
+            let vsistat = root.verify_supplier_indication(request);
+            if vsistat != DiagReturnCode::Ok {
+                status = vsistat;
+            }
+        }
+        let _ = manager.accepted_job(connection, base, request);
+    }
+    status
 }
 
 /// The root of the tree: the port of `DiagJobRoot`. Services hang below it; it refuses
