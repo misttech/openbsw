@@ -19,8 +19,8 @@ use openbsw_timer::NoLock;
 use openbsw_transport::logical_address::{LogicalAddress, LogicalAddressConverter};
 use openbsw_transport::{
     LayerErrorCode, LayerNode, ProcessingResult, ProvidingListenerHelper, ReceiveResult,
-    RouterConfig, TransportMessage, TransportMessageListener, TransportMessageProcessedListener,
-    TransportMessageProvider, TransportRouterSimple,
+    RouterBuffers, RouterConfig, TransportMessage, TransportMessageListener,
+    TransportMessageProcessedListener, TransportMessageProvider, TransportRouterSimple,
 };
 use openbsw_uds::DispatcherControl;
 use openbsw_util::format::{Arg, PrintfFormatter};
@@ -234,8 +234,9 @@ static SERIAL: Mutex<()> = Mutex::new(());
 macro_rules! fixture {
     () => {{
         static MOCK_ASYNC: MockAsync<2> = MockAsync::new([b"main" as &[u8], b"uds"]);
+        static BUFFERS: RouterBuffers = RouterBuffers::new();
         static ROUTER: TransportRouterSimple<NoLock> =
-            TransportRouterSimple::new(&ROUTER, ROUTER_CONFIG);
+            TransportRouterSimple::new(&ROUTER, ROUTER_CONFIG, &BUFFERS);
         static CAN: CanLayer = CanLayer {
             helper: ProvidingListenerHelper::new(CAN_0),
             node: LayerNode::new(),

@@ -30,13 +30,36 @@ impl EntryRef {
     }
 }
 
+/// The bytes an `EntryBuffer` keeps its entries in. It holds nothing else, so a `static`
+/// of it is all zeros and takes RAM only: an entry buffer that held its bytes itself
+/// would make the whole static, its few non-zero fields with it, an initial value the
+/// image stores in flash.
+pub struct EntryStorage<const SIZE: usize>(UnsafeCell<[u8; SIZE]>);
+
+// SAFETY: the bytes are only reached through the `EntryBuffer` using them, inside its
+// owner's critical section.
+unsafe impl<const SIZE: usize> Sync for EntryStorage<SIZE> {}
+
+impl<const SIZE: usize> EntryStorage<SIZE> {
+    /// Zeroed bytes.
+    pub const fn new() -> Self {
+        Self(UnsafeCell::new([0; SIZE]))
+    }
+}
+
+impl<const SIZE: usize> Default for EntryStorage<SIZE> {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 /// A ring buffer of length-prefixed entries of at most `MAX_ENTRY` bytes; adding an entry
 /// drops the oldest ones until it fits.
 ///
 /// The buffer is written and read by different tasks, so every call must be made inside
 /// the owner's critical section, as `BufferedLoggerOutput` does.
 pub struct EntryBuffer<const SIZE: usize, const MAX_ENTRY: usize> {
-    buffer: UnsafeCell<[u8; SIZE]>,
+    buffer: &'static EntryStorage<SIZE>,
     first_entry: Cell<usize>,
     write: Cell<usize>,
     first_entry_index: Cell<u32>,
@@ -49,10 +72,10 @@ pub struct EntryBuffer<const SIZE: usize, const MAX_ENTRY: usize> {
 unsafe impl<const SIZE: usize, const MAX_ENTRY: usize> Sync for EntryBuffer<SIZE, MAX_ENTRY> {}
 
 impl<const SIZE: usize, const MAX_ENTRY: usize> EntryBuffer<SIZE, MAX_ENTRY> {
-    /// An empty buffer.
-    pub const fn new() -> Self {
+    /// An empty buffer keeping its entries in `storage`, which it must be the only user of.
+    pub const fn new(storage: &'static EntryStorage<SIZE>) -> Self {
         Self {
-            buffer: UnsafeCell::new([0; SIZE]),
+            buffer: storage,
             first_entry: Cell::new(0),
             write: Cell::new(0),
             first_entry_index: Cell::new(0),
@@ -68,7 +91,7 @@ impl<const SIZE: usize, const MAX_ENTRY: usize> EntryBuffer<SIZE, MAX_ENTRY> {
     fn bytes(&self) -> &mut [u8; SIZE] {
         // SAFETY: the caller holds the critical section (see the type documentation), so
         // this is the only reference to the array while it lives.
-        unsafe { &mut *self.buffer.get() }
+        unsafe { &mut *self.buffer.0.get() }
     }
 
     fn advance(&self, position: usize, offset: usize) -> usize {
@@ -139,18 +162,17 @@ impl<const SIZE: usize, const MAX_ENTRY: usize> EntryBuffer<SIZE, MAX_ENTRY> {
     }
 }
 
-impl<const SIZE: usize, const MAX_ENTRY: usize> Default for EntryBuffer<SIZE, MAX_ENTRY> {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
 #[cfg(test)]
 mod tests {
     extern crate std;
 
     use super::*;
     use std::vec::Vec;
+
+    /// Storage for one test's buffer, leaked: the buffer needs it for `'static`.
+    fn storage<const S: usize>() -> &'static EntryStorage<S> {
+        std::boxed::Box::leak(std::boxed::Box::new(EntryStorage::new()))
+    }
 
     struct Fixture {
         entries: Vec<Vec<u8>>,
@@ -206,7 +228,7 @@ mod tests {
         let cut = EntryRef::new();
         assert_eq!(cut.index(), 0);
         assert_eq!(cut.read_position(), None);
-        let buffer: EntryBuffer<128, 64> = EntryBuffer::new();
+        let buffer: EntryBuffer<128, 64> = EntryBuffer::new(storage());
         let mut f = Fixture::new();
         f.push_entry(&buffer, 45);
         let mut src = EntryRef::new();
@@ -219,7 +241,7 @@ mod tests {
 
     #[test]
     fn initially_no_next_entry() {
-        let cut: EntryBuffer<300, 64> = EntryBuffer::new();
+        let cut: EntryBuffer<300, 64> = EntryBuffer::new(storage());
         let f = Fixture::new();
         let mut entry_ref = EntryRef::new();
         f.check_next_entry(&cut, &mut entry_ref, None, None);
@@ -227,7 +249,7 @@ mod tests {
 
     #[test]
     fn first_entry_is_reported_to_two_references() {
-        let cut: EntryBuffer<300, 64> = EntryBuffer::new();
+        let cut: EntryBuffer<300, 64> = EntryBuffer::new(storage());
         let mut f = Fixture::new();
         f.push_entry(&cut, 45);
         let mut ref1 = EntryRef::new();
@@ -240,7 +262,7 @@ mod tests {
 
     #[test]
     fn entries_are_cut_on_maximum_entry_size() {
-        let cut: EntryBuffer<300, 64> = EntryBuffer::new();
+        let cut: EntryBuffer<300, 64> = EntryBuffer::new(storage());
         let mut f = Fixture::new();
         f.push_entry(&cut, 65);
         f.push_entry(&cut, 64);
@@ -252,7 +274,7 @@ mod tests {
 
     #[test]
     fn wrap_around_before_new_entry() {
-        let cut: EntryBuffer<128, 64> = EntryBuffer::new();
+        let cut: EntryBuffer<128, 64> = EntryBuffer::new(storage());
         let mut f = Fixture::new();
         f.push_entry(&cut, 63);
         f.push_entry(&cut, 63);
@@ -265,7 +287,7 @@ mod tests {
 
     #[test]
     fn wrap_around_before_length_byte_of_second_entry() {
-        let cut: EntryBuffer<128, 64> = EntryBuffer::new();
+        let cut: EntryBuffer<128, 64> = EntryBuffer::new(storage());
         let mut f = Fixture::new();
         f.push_entry(&cut, 63);
         f.push_entry(&cut, 62);
@@ -278,7 +300,7 @@ mod tests {
 
     #[test]
     fn wrap_around_within_entry() {
-        let cut: EntryBuffer<128, 64> = EntryBuffer::new();
+        let cut: EntryBuffer<128, 64> = EntryBuffer::new(storage());
         let mut f = Fixture::new();
         f.push_entry(&cut, 60);
         f.push_entry(&cut, 60);
@@ -291,7 +313,7 @@ mod tests {
 
     #[test]
     fn edge_cases_for_entry() {
-        let cut: EntryBuffer<128, 64> = EntryBuffer::new();
+        let cut: EntryBuffer<128, 64> = EntryBuffer::new(storage());
         let mut f = Fixture::new();
         f.push_entry(&cut, 60);
         let mut entry_ref = EntryRef::new();

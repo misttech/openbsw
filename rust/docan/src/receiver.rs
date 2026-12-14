@@ -142,6 +142,21 @@ impl ReceiveProtocolHandler {
         }
     }
 
+    /// The handler of a slot no reception has taken: all zeros, which `start` replaces
+    /// through `reset`. A pool of such slots is all zeros, so a `static` of it takes RAM
+    /// only, where the C++ pool is uninitialized storage the slots are built in.
+    pub const fn unused() -> Self {
+        Self {
+            frame_index: Cell::new(0),
+            frame_count: Cell::new(0),
+            state: Cell::new(ReceiveState::Allocate),
+            timeout: Cell::new(ReceiveTimeout::None),
+            block_frame_index: Cell::new(0),
+            allocate_retry_count: Cell::new(0),
+            is_allocating: Cell::new(false),
+        }
+    }
+
     /// Start over for a message of `frame_count` frames.
     pub fn reset(&self, frame_count: FrameIndex) {
         self.frame_index.set(1);
@@ -330,7 +345,7 @@ impl MessageReceiver {
     /// An unused slot.
     pub const fn new() -> Self {
         Self {
-            handler: ReceiveProtocolHandler::new(0),
+            handler: ReceiveProtocolHandler::unused(),
             used: Cell::new(false),
             owner: Cell::new(0),
             connection: Cell::new(None),

@@ -26,24 +26,25 @@ use crate::transmitter::{DoCanTransmitter, TransmitterPool, TransmitterSlots};
 /// `declare::DoCanTransportLayerConfig<…, RxCount, TxCount, MaxFrameSize>`, with `RX`
 /// receiver and `TX` transmitter slots.
 pub struct DoCanTransportLayerConfig<const RX: usize, const TX: usize> {
-    receiver_pool: ReceiverPool<RX>,
+    receiver_pool: &'static ReceiverPool<RX>,
     transmitter_pool: TransmitterPool<TX>,
     parameters: &'static DoCanParameters,
 }
 
 impl<const RX: usize, const TX: usize> DoCanTransportLayerConfig<RX, TX> {
     /// A config over `parameters`, with empty pools.
-    pub const fn new(parameters: &'static DoCanParameters) -> Self {
-        Self {
-            receiver_pool: ReceiverPool::new(),
-            transmitter_pool: TransmitterPool::new(),
-            parameters,
-        }
+    /// `receiver_pool` is apart from the configuration so that a `static` of it, all
+    /// zeros, takes no flash (see `ReceiverPool`); the configuration must be its only user.
+    pub const fn new(
+        parameters: &'static DoCanParameters,
+        receiver_pool: &'static ReceiverPool<RX>,
+    ) -> Self {
+        Self { receiver_pool, transmitter_pool: TransmitterPool::new(), parameters }
     }
 
     /// The receiver pool.
     pub fn message_receiver_pool(&self) -> &dyn ReceiverSlots {
-        &self.receiver_pool
+        self.receiver_pool
     }
 
     /// The transmitter pool.
@@ -113,13 +114,14 @@ impl<L: Lock + 'static> DoCanTransportLayer<L> {
             tick_generator,
             config,
             config.parameters,
+            config.receiver_pool,
             logger,
         )
     }
 
     /// As [`new`](Self::new), for a layer built in the same `static` as its `config`: a
     /// constant cannot read the config it is still building, so the config's `parameters`
-    /// are named once more.
+    /// and `receiver_pool` are named once more.
     #[expect(clippy::too_many_arguments, reason = "the C++ constructor's parameters")]
     pub const fn with_parameters<const RX: usize, const TX: usize>(
         this: &'static Self,
@@ -130,6 +132,7 @@ impl<L: Lock + 'static> DoCanTransportLayer<L> {
         tick_generator: &'static dyn TickGenerator,
         config: &'static DoCanTransportLayerConfig<RX, TX>,
         parameters: &'static DoCanParameters,
+        receiver_pool: &'static ReceiverPool<RX>,
         logger: &'static LoggerComponent,
     ) -> Self {
         Self {
@@ -143,7 +146,7 @@ impl<L: Lock + 'static> DoCanTransportLayer<L> {
                 context,
                 &this.helper,
                 transceiver,
-                &config.receiver_pool,
+                receiver_pool,
                 address_converter,
                 parameters,
                 logger,
@@ -393,7 +396,9 @@ mod tests {
     }
     static PARAMETERS: DoCanParameters =
         DoCanParameters::new(&now_us, 200, 3543, 1232, 3442, 98, 153, 0, 0);
-    static CONFIG: DoCanTransportLayerConfig<2, 3> = DoCanTransportLayerConfig::new(&PARAMETERS);
+    static RECEIVERS: ReceiverPool<2> = ReceiverPool::new();
+    static CONFIG: DoCanTransportLayerConfig<2, 3> =
+        DoCanTransportLayerConfig::new(&PARAMETERS, &RECEIVERS);
     static MOCK_ASYNC: MockAsync<2> = MockAsync::new([b"main" as &[u8], b"docan"]);
     static CODEC_CONFIG: FrameCodecConfig = presets::OPTIMIZED_CLASSIC;
     static MAPPER: DefaultFrameSizeMapper = DefaultFrameSizeMapper;

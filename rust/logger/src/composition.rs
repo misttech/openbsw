@@ -78,6 +78,7 @@ mod tests {
     use super::*;
     use crate::buffered_output::BufferedLoggerOutput;
     use crate::config::ComponentConfig;
+    use crate::entry_buffer::EntryStorage;
     use crate::mapping::{ComponentMapping, MappingInfo};
     use crate::time::DefaultLoggerTime;
     use openbsw_timer::NoLock;
@@ -127,8 +128,9 @@ mod tests {
         ComponentMapping::new(&INFOS, LevelInfo::default_table(), None);
     static CONFIG: ComponentConfig<2> = ComponentConfig::new(&MAPPING);
     static TIME: DefaultLoggerTime = DefaultLoggerTime::new(&now_ns, b"%u");
+    static STORAGE: EntryStorage<8192> = EntryStorage::new();
     static BUFFERED: BufferedLoggerOutput<8192, 128, NoLock> =
-        BufferedLoggerOutput::new(&MAPPING, &TIME);
+        BufferedLoggerOutput::new(&MAPPING, &TIME, &STORAGE);
     static CONSOLE: Console = Console(RefCell::new(Vec::new()));
     static COMPOSITION: LoggerComposition =
         LoggerComposition::new(&BUFFERED, &BUFFERED, &TIME, b"Core0", &CONSOLE);

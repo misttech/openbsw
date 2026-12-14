@@ -11,7 +11,7 @@ use openbsw_docan::{
     DoCanTransportLayerContainer, ExtendedAddressEntry, ExtendedAddressing,
     ExtendedAddressingFilter, FrameCodec, NormalAddressing, NormalAddressingFilter,
     NormalFixedAddressing, NormalFixedAddressingFilter, PhysicalCanTransceiver,
-    RangeExtendedAddressingFilter, TickGenerator,
+    RangeExtendedAddressingFilter, ReceiverPool, TickGenerator,
 };
 use openbsw_lifecycle::{ComponentBase, LifecycleComponent};
 use openbsw_timer::Lock;
@@ -39,6 +39,9 @@ pub const NUM_CAN_TRANSPORT_LAYERS: usize = 4;
 const RX_COUNT: usize = 80;
 /// How many messages the layers can send at once.
 const TX_COUNT: usize = 15;
+/// The receiver slots, apart from the system so that they take no flash (see
+/// `ReceiverPool`).
+static RECEIVER_POOL: ReceiverPool<RX_COUNT> = ReceiverPool::new();
 
 // PLATFORM_SUPPORT_OBD_UDS_ADDRESSING (the feature `obd-uds-addressing`) switches the DoCAN
 // channel to the ISO 15765-4 OBD tester addressing (0x7E0 request / 0x7E8 response, logical
@@ -259,7 +262,10 @@ impl<L: Lock + 'static> DoCanSystem<L> {
                 MIN_SEPARATION_TIME,
                 BLOCK_SIZE,
             ),
-            transport_layer_config: DoCanTransportLayerConfig::new(&this.parameters),
+            transport_layer_config: DoCanTransportLayerConfig::new(
+                &this.parameters,
+                &RECEIVER_POOL,
+            ),
             normal_addressing_transceiver: PhysicalCanTransceiver::new(
                 &this.normal_addressing_transceiver,
                 transceiver,
@@ -293,6 +299,7 @@ impl<L: Lock + 'static> DoCanSystem<L> {
                 &this.tick_generator,
                 &this.transport_layer_config,
                 &this.parameters,
+                &RECEIVER_POOL,
                 &DOCAN,
             ),
             extended_addressing_layer: DoCanTransportLayer::with_parameters(
@@ -304,6 +311,7 @@ impl<L: Lock + 'static> DoCanSystem<L> {
                 &this.tick_generator,
                 &this.transport_layer_config,
                 &this.parameters,
+                &RECEIVER_POOL,
                 &DOCAN,
             ),
             range_extended_addressing_layer: DoCanTransportLayer::with_parameters(
@@ -315,6 +323,7 @@ impl<L: Lock + 'static> DoCanSystem<L> {
                 &this.tick_generator,
                 &this.transport_layer_config,
                 &this.parameters,
+                &RECEIVER_POOL,
                 &DOCAN,
             ),
             normal_fixed_addressing_layer: DoCanTransportLayer::with_parameters(
@@ -326,6 +335,7 @@ impl<L: Lock + 'static> DoCanSystem<L> {
                 &this.tick_generator,
                 &this.transport_layer_config,
                 &this.parameters,
+                &RECEIVER_POOL,
                 &DOCAN,
             ),
             layers: [

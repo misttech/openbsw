@@ -16,7 +16,7 @@ use openbsw_docan::codec::{DefaultFrameSizeMapper, presets};
 use openbsw_docan::{
     AddressEntry, DoCanParameters, DoCanTransportLayer, DoCanTransportLayerConfig, FrameCodec,
     NormalAddressing, NormalAddressingFilter, NormalFixedAddressing, NormalFixedAddressingFilter,
-    PhysicalCanTransceiver, TickGenerator,
+    PhysicalCanTransceiver, ReceiverPool, TickGenerator,
 };
 use openbsw_timer::NoLock;
 use openbsw_transport::{LayerErrorCode, ProcessingResult, TransportLayer};
@@ -49,7 +49,9 @@ fn now_us() -> u32 {
 static PARAMETERS: DoCanParameters =
     DoCanParameters::new(&now_us, 1000, 1000, 1000, 1000, 1, 1, 0, 0);
 /// The one config both layers are built over.
-static CONFIG: DoCanTransportLayerConfig<4, 4> = DoCanTransportLayerConfig::new(&PARAMETERS);
+static RECEIVERS: ReceiverPool<4> = ReceiverPool::new();
+static CONFIG: DoCanTransportLayerConfig<4, 4> =
+    DoCanTransportLayerConfig::new(&PARAMETERS, &RECEIVERS);
 
 struct NoTicks;
 

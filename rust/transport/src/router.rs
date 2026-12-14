@@ -54,14 +54,44 @@ pub struct RouterConfig {
     pub convert_2byte_address_to_1byte: fn(u16) -> u16,
 }
 
-/// Three large and eight small message buffers, and the layers they travel between.
+/// The bytes of a router's messages: three large and eight small buffers. They hold
+/// nothing else, so a `static` of them is all zeros and takes RAM only; a router that
+/// held them itself would make the whole static, its few non-zero fields with it, an
+/// initial value the image stores in flash.
+pub struct RouterBuffers {
+    buffers: [[Cell<u8>; BUFFER_SIZE]; NUM_BUFFERS],
+    functional_buffers: [[Cell<u8>; FUNCTIONAL_BUFFER_SIZE]; NUM_FUNCTIONAL_BUFFERS],
+}
+
+// SAFETY: a buffer is only reached through the message of the router using it, which
+// the router hands to one user at a time under its lock.
+unsafe impl Sync for RouterBuffers {}
+
+impl RouterBuffers {
+    /// Zeroed buffers.
+    pub const fn new() -> Self {
+        Self {
+            buffers: [const { [const { Cell::new(0) }; BUFFER_SIZE] }; NUM_BUFFERS],
+            functional_buffers: [const { [const { Cell::new(0) }; FUNCTIONAL_BUFFER_SIZE] };
+                NUM_FUNCTIONAL_BUFFERS],
+        }
+    }
+}
+
+impl Default for RouterBuffers {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// Three large and eight small messages over a `RouterBuffers`, and the layers they
+/// travel between.
 pub struct TransportRouterSimple<L: Lock + 'static> {
     this: &'static Self,
     config: RouterConfig,
     locked: [Cell<bool>; NUM_BUFFERS],
     functional_locked: [Cell<bool>; NUM_FUNCTIONAL_BUFFERS],
-    buffers: [[Cell<u8>; BUFFER_SIZE]; NUM_BUFFERS],
-    functional_buffers: [[Cell<u8>; FUNCTIONAL_BUFFER_SIZE]; NUM_FUNCTIONAL_BUFFERS],
+    storage: &'static RouterBuffers,
     messages: [TransportMessage; NUM_BUFFERS],
     functional_messages: [TransportMessage; NUM_FUNCTIONAL_BUFFERS],
     layers: Cell<Option<&'static dyn TransportLayer>>,
@@ -74,30 +104,33 @@ pub struct TransportRouterSimple<L: Lock + 'static> {
 unsafe impl<L: Lock + 'static> Sync for TransportRouterSimple<L> {}
 
 impl<L: Lock + 'static> TransportRouterSimple<L> {
-    /// A router, given its own `'static` address (its messages are over its buffers).
-    pub const fn new(this: &'static Self, config: RouterConfig) -> Self {
+    /// A router, given its own `'static` address, whose messages are over `storage`, which
+    /// it must be the only user of.
+    pub const fn new(
+        this: &'static Self,
+        config: RouterConfig,
+        storage: &'static RouterBuffers,
+    ) -> Self {
         Self {
             this,
             config,
             locked: [const { Cell::new(false) }; NUM_BUFFERS],
             functional_locked: [const { Cell::new(false) }; NUM_FUNCTIONAL_BUFFERS],
-            buffers: [const { [const { Cell::new(0) }; BUFFER_SIZE] }; NUM_BUFFERS],
-            functional_buffers: [const { [const { Cell::new(0) }; FUNCTIONAL_BUFFER_SIZE] };
-                NUM_FUNCTIONAL_BUFFERS],
+            storage,
             messages: [
-                TransportMessage::with_buffer(&this.buffers[0]),
-                TransportMessage::with_buffer(&this.buffers[1]),
-                TransportMessage::with_buffer(&this.buffers[2]),
+                TransportMessage::with_buffer(&storage.buffers[0]),
+                TransportMessage::with_buffer(&storage.buffers[1]),
+                TransportMessage::with_buffer(&storage.buffers[2]),
             ],
             functional_messages: [
-                TransportMessage::with_buffer(&this.functional_buffers[0]),
-                TransportMessage::with_buffer(&this.functional_buffers[1]),
-                TransportMessage::with_buffer(&this.functional_buffers[2]),
-                TransportMessage::with_buffer(&this.functional_buffers[3]),
-                TransportMessage::with_buffer(&this.functional_buffers[4]),
-                TransportMessage::with_buffer(&this.functional_buffers[5]),
-                TransportMessage::with_buffer(&this.functional_buffers[6]),
-                TransportMessage::with_buffer(&this.functional_buffers[7]),
+                TransportMessage::with_buffer(&storage.functional_buffers[0]),
+                TransportMessage::with_buffer(&storage.functional_buffers[1]),
+                TransportMessage::with_buffer(&storage.functional_buffers[2]),
+                TransportMessage::with_buffer(&storage.functional_buffers[3]),
+                TransportMessage::with_buffer(&storage.functional_buffers[4]),
+                TransportMessage::with_buffer(&storage.functional_buffers[5]),
+                TransportMessage::with_buffer(&storage.functional_buffers[6]),
+                TransportMessage::with_buffer(&storage.functional_buffers[7]),
             ],
             layers: Cell::new(None),
             bus_id_to_reply: Cell::new(config.selfdiag_bus_id),
@@ -212,7 +245,7 @@ impl<L: Lock + 'static> TransportMessageProvider for TransportRouterSimple<L> {
         {
             for (index, locked) in self.functional_locked.iter().enumerate() {
                 if !locked.get() {
-                    this.functional_messages[index].init(&this.functional_buffers[index]);
+                    this.functional_messages[index].init(&this.storage.functional_buffers[index]);
                     locked.set(true);
                     return Ok(&this.functional_messages[index]);
                 }
@@ -223,7 +256,7 @@ impl<L: Lock + 'static> TransportMessageProvider for TransportRouterSimple<L> {
         }
         for (index, locked) in self.locked.iter().enumerate() {
             if !locked.get() {
-                this.messages[index].init(&this.buffers[index]);
+                this.messages[index].init(&this.storage.buffers[index]);
                 locked.set(true);
                 return Ok(&this.messages[index]);
             }
@@ -345,7 +378,9 @@ mod tests {
         convert_2byte_address_to_1byte,
     };
 
-    static ROUTER: TransportRouterSimple<NoLock> = TransportRouterSimple::new(&ROUTER, CONFIG);
+    static BUFFERS: RouterBuffers = RouterBuffers::new();
+    static ROUTER: TransportRouterSimple<NoLock> =
+        TransportRouterSimple::new(&ROUTER, CONFIG, &BUFFERS);
     /// The router is one static, so the tests run one at a time.
     static SERIAL: Mutex<()> = Mutex::new(());
 
